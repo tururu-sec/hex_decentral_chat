@@ -1,0 +1,215 @@
+# kv/chat_list.kv
+
+<ChatItem>:
+    size_hint_y: None
+    height: '74dp'
+
+    canvas.before:
+        Color:
+            rgba: 0.07, 0.07, 0.09, 1
+        Rectangle:
+            pos: self.pos
+            size: self.size
+
+    BoxLayout:
+        orientation: 'horizontal'
+        padding: '16dp', '10dp', '16dp', '10dp'
+        spacing: '14dp'
+
+        # Аватар круглый
+        Widget:
+            size_hint: None, None
+            size: '52dp', '52dp'
+            pos_hint: {'center_y': 0.5}
+            canvas:
+                Color:
+                    rgba: [(.22,.44,.95,1),(.55,.23,.73,1),(.18,.73,.54,1),(.82,.30,.24,1),(.55,.40,.10,1)][root.color_idx % 5]
+                Ellipse:
+                    pos: self.pos
+                    size: self.size
+            Label:
+                text: root.initials
+                font_size: '18sp'
+                bold: True
+                color: 1, 1, 1, 1
+                pos: self.parent.pos
+                size: self.parent.size
+                halign: 'center'
+                valign: 'middle'
+                text_size: self.parent.size
+
+        # Текст
+        BoxLayout:
+            orientation: 'vertical'
+            spacing: '2dp'
+            pos_hint: {'center_y': 0.5}
+
+            BoxLayout:
+                size_hint_y: None
+                height: '22dp'
+
+                Label:
+                    text: root.username
+                    font_size: '15sp'
+                    bold: True
+                    color: 0.95, 0.95, 0.97, 1
+                    halign: 'left'
+                    valign: 'middle'
+                    text_size: self.size
+
+                Label:
+                    text: root.last_time
+                    font_size: '12sp'
+                    color: 0.50, 0.50, 0.55, 1
+                    size_hint_x: None
+                    width: '44dp'
+                    halign: 'right'
+                    valign: 'middle'
+                    text_size: self.size
+
+            Label:
+                text: root.subtitle
+                font_size: '13sp'
+                color: 0.50, 0.50, 0.55, 1
+                halign: 'left'
+                valign: 'top'
+                text_size: self.size
+                shorten: True
+                shorten_from: 'right'
+                size_hint_y: None
+                height: '18dp'
+                opacity: 1 if root.subtitle else 0
+
+            Label:
+                text: root.last_message
+                font_size: '13sp'
+                color: 0.50, 0.50, 0.55, 1
+                halign: 'left'
+                valign: 'top'
+                text_size: self.size
+                shorten: True
+                shorten_from: 'right'
+
+    # Разделитель от аватара
+    Widget:
+        size_hint_y: None
+        height: '1dp'
+        pos: root.x + 82, root.y
+        canvas:
+            Color:
+                rgba: 0.14, 0.14, 0.17, 1
+            Rectangle:
+                pos: self.pos
+                size: root.width - 82, 1
+
+
+<ChatListScreen>:
+    canvas.before:
+        Color:
+            rgba: 0.07, 0.07, 0.09, 1
+        Rectangle:
+            pos: self.pos
+            size: self.size
+
+    BoxLayout:
+        orientation: 'vertical'
+
+        # Статус-бар
+        BoxLayout:
+            size_hint_y: None
+            height: '44dp'
+            padding: '20dp', '10dp'
+
+            Label:
+                text: '9:41'
+                font_size: '15sp'
+                bold: True
+                color: 0.95, 0.95, 0.97, 1
+                halign: 'left'
+                valign: 'middle'
+                text_size: self.size
+
+            Label:
+                text: '▲ ◉ ▮▮▮'
+                font_size: '11sp'
+                color: 0.95, 0.95, 0.97, 1
+                halign: 'right'
+                valign: 'middle'
+                text_size: self.size
+
+        # Список чатов
+        ScrollView:
+            do_scroll_x: False
+            BoxLayout:
+                id: chat_list_layout
+                orientation: 'vertical'
+                size_hint_y: None
+                height: self.minimum_height
+
+        # Нижняя навигация
+        BoxLayout:
+            size_hint_y: None
+            height: '64dp'
+            padding: '0dp', '4dp', '0dp', '8dp'
+            canvas.before:
+                Color:
+                    rgba: 0.07, 0.07, 0.09, 1
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
+                Color:
+                    rgba: 0.14, 0.14, 0.17, 1
+                Rectangle:
+                    pos: self.x, self.top - 1
+                    size: self.width, 1
+
+            # Contacts
+            Button:
+                text: 'Contacts'
+                font_size: '11sp'
+                color: 0.55, 0.55, 0.60, 1
+                background_color: 0, 0, 0, 0
+                background_normal: ''
+                on_press: root.go_contacts()
+
+            # Chat — активный с точкой
+            BoxLayout:
+                orientation: 'vertical'
+                spacing: '3dp'
+                padding: '0dp', '6dp'
+
+                Widget:
+                    size_hint: None, None
+                    size: '26dp', '22dp'
+                    pos_hint: {'center_x': 0.5}
+                    canvas:
+                        Color:
+                            rgba: 0.95, 0.95, 0.97, 1
+                        Ellipse:
+                            pos: self.x, self.y + 4
+                            size: 26, 18
+                        Color:
+                            rgba: 0.95, 0.95, 0.97, 1
+                        Triangle:
+                            points: [self.x+6, self.y+4, self.x+14, self.y+4, self.x+8, self.y-1]
+
+                Widget:
+                    size_hint: None, None
+                    size: '5dp', '5dp'
+                    pos_hint: {'center_x': 0.5}
+                    canvas:
+                        Color:
+                            rgba: 0.95, 0.95, 0.97, 1
+                        Ellipse:
+                            pos: self.pos
+                            size: self.size
+
+            # More
+            Button:
+                text: '···'
+                font_size: '20sp'
+                bold: True
+                color: 0.55, 0.55, 0.60, 1
+                background_color: 0, 0, 0, 0
+                background_normal: ''
+                on_press: root.go_more()

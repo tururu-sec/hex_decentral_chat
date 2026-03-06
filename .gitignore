@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+venv/
+buildozer_env/
+.venv/
+env/
+
+# Buildozer
+.buildozer/
+bin/
+*.apk
+*.aab
+
+# Kivy
+*.kv~
+*.pyc
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+buildozer.log
+
+# Keys / secrets
+*.pem
+*.keystore
+*.jks
+private_key*
+secret*
+
+# Local storage data
+data/
+*.json
+!example_*.json
