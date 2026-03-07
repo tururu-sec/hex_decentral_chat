@@ -43,6 +43,9 @@ except Exception:  # noqa: BLE001
 
 logging.getLogger("multiaddr").setLevel(logging.WARNING)
 logging.getLogger("libp2p").setLevel(logging.WARNING)
+# Убираем шум от неудачных TCP-подключений (пир сменил порт, другая сеть и т.д.)
+logging.getLogger("libp2p.transport.tcp.tcp").setLevel(logging.CRITICAL)
+logging.getLogger("libp2p.network.swarm").setLevel(logging.WARNING)
 logger = logging.getLogger("hex_chat.backend")
 logger.setLevel(logging.INFO)
 

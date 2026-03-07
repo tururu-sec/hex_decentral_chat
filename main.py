@@ -29,6 +29,9 @@ from chat_backend import (
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("hex_chat")
 logger.setLevel(logging.INFO)
+# Тише логи libp2p: неудачные TCP-подключения не сыпем в консоль
+logging.getLogger("libp2p.transport.tcp.tcp").setLevel(logging.CRITICAL)
+logging.getLogger("libp2p.network.swarm").setLevel(logging.WARNING)
 
 
 def handle_events(backend: HexChatBackend) -> None:
@@ -76,6 +79,8 @@ def cli_loop(backend: HexChatBackend) -> None:
         print("6) Выход")
 
         choice = input("Выберите пункт: ").strip()
+        if not choice:
+            continue
 
         if choice == "1":
             peers = backend.list_peers()
@@ -182,7 +187,7 @@ def cli_loop(backend: HexChatBackend) -> None:
             print("Завершение работы...")
             return
         else:
-            print("Неверный выбор. Повторите.")
+            print("Неверный выбор (введите 1–6). Повторите.")
 
 
 def main() -> None:
