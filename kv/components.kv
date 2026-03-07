@@ -1,0 +1,84 @@
+<PrimaryButton@Button>:
+    background_color: 0,0,0,0
+    background_normal: ''
+    color: 1,1,1,1
+    font_size: '15sp'
+    bold: True
+    size_hint_y: None
+    height: '48dp'
+    canvas.before:
+        Color:
+            rgba: (.18,.49,.82,1) if self.state=='normal' else (.14,.39,.66,1)
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [12]
+
+<GhostButton@Button>:
+    background_color: 0,0,0,0
+    background_normal: ''
+    color: .18,.49,.82,1
+    font_size: '14sp'
+    size_hint_y: None
+    height: '44dp'
+    canvas.before:
+        Color:
+            rgba: (.18,.49,.82,.12) if self.state=='normal' else (.18,.49,.82,.2)
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [12]
+        Color:
+            rgba: .18,.49,.82,.5
+        Line:
+            rounded_rectangle: [self.x,self.y,self.width,self.height,12]
+            width: 1
+
+<StyledInput@TextInput>:
+    background_color: 0,0,0,0
+    background_normal: ''
+    foreground_color: .94,.95,.96,1
+    cursor_color: .18,.49,.82,1
+    hint_text_color: .55,.56,.64,1
+    font_size: '15sp'
+    padding: ['16dp','14dp','16dp','14dp']
+    size_hint_y: None
+    height: '52dp'
+    multiline: False
+    canvas.before:
+        Color:
+            rgba: .15,.16,.22,1
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [12]
+        Color:
+            rgba: (.18,.49,.82,.7) if self.focus else (.25,.27,.35,1)
+        Line:
+            rounded_rectangle: [self.x,self.y,self.width,self.height,12]
+            width: 1.2 if self.focus else 1
+
+<HDivider@Widget>:
+    size_hint_y: None
+    height: '1dp'
+    canvas:
+        Color:
+            rgba: .17,.19,.25,1
+        Rectangle:
+            pos: self.pos
+            size: self.size
+
+<IconButton@Button>:
+    background_color: 0,0,0,0
+    background_normal: ''
+    color: .94,.95,.96,1
+    font_size: '20sp'
+    size_hint: None,None
+    size: '44dp','44dp'
+    canvas.before:
+        Color:
+            rgba: (1,1,1,.08) if self.state=='pressed' else (0,0,0,0)
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [22]
