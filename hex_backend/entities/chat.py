@@ -42,14 +42,21 @@ class ChatList:
         addr_str = str(peerinfo.addrs[0]) if peerinfo.addrs else ""
         now = time.time()
         with self._lock:
-            self.chats[pid] = Chat(pid)
-            self.chats[pid].add_peer(DiscoveredPeer(pid, addr_str, now))
+            # self.chats[pid] = Chat(pid)
+            # self.chats[pid].add_peer(DiscoveredPeer(pid, addr_str, now))
             self.chats["0"].add_peer(DiscoveredPeer(pid, addr_str, now))
         logger.info("Найден пир через mDNS: %s %s", pid, addr_str)
 
     def list_chats(self) -> Dict[str, Chat]:
         with self._lock:
             return self.chats
+    
+    def create_chat(self, pid, addr_str):
+        now = time.time()
+        with self._lock:
+            self.chats[pid] = Chat(pid)
+            self.chats[pid].add_peer(DiscoveredPeer(pid, addr_str, now))
+
         
     def get_peers(self, chat_id):
         logger.info(self.chats.keys())

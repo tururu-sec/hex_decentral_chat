@@ -19,6 +19,7 @@ async def handle_chat_stream(
     invite_send_channel: trio.MemorySendChannel,
     message_callback: Callable[[dict], None],
     dell_callback: Callable[[dict], None],
+    create_callback: Callable[[dict], None],
 ) -> None:
     try:
         while True:
@@ -41,6 +42,8 @@ async def handle_chat_stream(
                 message_callback(msg)
             elif message.type=="stop":
                 dell_callback(message.sender_id)
+            elif message.type=="create":
+                create_callback(message.sender_id)
             else:
                 logger.debug("Получено сообщение неизвестного типа: %s", msg)
     except Exception as e:  # noqa: BLE001
@@ -67,5 +70,14 @@ async def send_stop_message(host, chat_id: str, to_peer_id: str) -> None:
     peer_id = ID.from_base58(to_peer_id)
     stream = await host.new_stream(peer_id, [CHAT_PROTOCOL_ID])
     msg = Message("stop", chat_id=chat_id, sender_id=str(host.get_id()), content="", ts=time.time())
+    await stream.write(msg.to_json().encode("utf8"))
+
+
+async def send_create_message(host, to_peer_id: str) -> None:
+    from libp2p.peer.id import ID
+
+    peer_id = ID.from_base58(to_peer_id)
+    stream = await host.new_stream(peer_id, [CHAT_PROTOCOL_ID])
+    msg = Message("create", chat_id="0", sender_id=str(host.get_id()), content="", ts=time.time())
     await stream.write(msg.to_json().encode("utf8"))
 

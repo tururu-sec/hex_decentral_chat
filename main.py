@@ -58,6 +58,7 @@ def cli_loop(backend: HexChatBackend) -> None:
     while True:
         handle_events(backend)
         print("\n=== Hex.Team mDNS чат ===")
+        print("0) Создать чат")
         print("1) Показать найденные устройства")
         print("2) Показать найденные чаты")
         print("3) Отправить в чат")
@@ -93,6 +94,11 @@ def cli_loop(backend: HexChatBackend) -> None:
             chat_id = input("Chat_id: ").strip()
             text = input("Сообщение в общий канал: ").strip()
             backend.send_message(chat_id, text)
+        
+        elif choice == "0":
+            peer_id = input("peer_id: ").strip()
+            
+            backend.create_chat(peer_id)
         
         elif choice == "4":
             chat_id = input("Chat_id: ").strip()
