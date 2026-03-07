@@ -35,7 +35,7 @@ from .constants import (
 )
 from .mdns import register_mdns
 from .entities.peer_directory import PeerDirectory
-from .protocol import handle_chat_stream, send_chat_message
+from .protocol import handle_chat_stream, send_chat_message, send_stop_message, send_create_message
 
 from hashlib import sha256
 from random import randbytes
@@ -102,6 +102,14 @@ def run_backend(
             event_queue.put_nowait((ev, data))
         except queue.Full:
             logger.warning("Event queue full, dropping event %s", ev)
+    
+    def put_del(peer_id) -> None:
+        chat_list.delete(peer_id)
+        peer_list.delete(peer_id)
+
+    def put_create(peer_id) -> None:
+        peer = peer_list.get_peer(peer_id)
+        chat_list.create_chat(peer_id, peer.addr_str)
 
     async def _run() -> None:
         local_peer_id = str(host.get_id())
@@ -114,6 +122,8 @@ def run_backend(
                 local_peer_id,
                 invite_send_channel,
                 lambda m: put_event(EVENT_MESSAGE, m),
+                lambda d: put_del(d),
+                lambda c: put_create(c)
             )
 
         host.set_stream_handler(CHAT_PROTOCOL_ID, stream_handler)
@@ -219,6 +229,12 @@ def run_backend(
                             result_q.put(None)
                         elif cmd == "get_peer_id":
                             result_q.put(local_peer_id)
+                        elif cmd =="create_chat":
+                            pid = args[0]
+                            peer = peer_list.get_peer(pid)
+                            chat_list.create_chat(peer.peer_id, peer.addr_str)
+                            await send_create_message(host, pid)
+                            result_q.put(None)
                         elif cmd == "get_messages":
                             chat_id = args[0]
                             msgs = chat_list.get_message(chat_id)
@@ -226,8 +242,9 @@ def run_backend(
                         elif cmd == "get_user":
                             result_q.put(user)
                         elif cmd == "stop":
-                            peer_list.delete(local_peer_id)
-                            chat_list.delete(local_peer_id)
+                            peers = chat_list.get_peers("0")
+                            for peer in peers:
+                                await send_stop_message(host, chat_id="0", to_peer_id=peer.peer_id)
                             result_q.put(None)
                         elif cmd == "get_addrs":
                             result_q.put([str(a) for a in host.get_addrs()])

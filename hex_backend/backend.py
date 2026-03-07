@@ -85,6 +85,9 @@ class HexChatBackend:
     def save_message(self, msg: Message):
         self._call("save_message", (msg,))
     
+    def create_chat(self, pid):
+        self._call("create_chat", (pid,))
+        
     def get_messages(self, msg: Message):
         return self._call("get_messages", (msg,))
 

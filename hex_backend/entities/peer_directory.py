@@ -31,4 +31,8 @@ class PeerDirectory:
         with self._lock:
             print(self._peers)
             del self._peers[peer_id]
+    
+    def get_peer(self, pid):
+        with self._lock:
+            return self._peers[pid]
 
