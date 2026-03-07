@@ -18,12 +18,14 @@ import time
 from typing import List
 
 import hex_chat_db as db
-from chat_backend import (
+from hex_backend.constants import (
     EVENT_COMMON_MESSAGE,
     EVENT_INVITE,
     EVENT_MESSAGE,
     EVENT_PEER_CONNECTED,
-    HexChatBackend,
+)
+from hex_backend.backend import (
+    HexChatBackend
 )
 
 logging.basicConfig(level=logging.INFO)
