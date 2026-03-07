@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Hex.Team – CLI для P2P-чата поверх chat_backend (общий backend для Kivy и CLI).
+    Hex#chat - P2P CLI/GUI-чат поверх py-libp2p.
+    UX/UI - Kivy-приложение.
 
 Возможности:
 - поиск устройств в локальной сети через mDNS;
-- отображение найденных пиров, создание чатов, обмен сообщениями;
-- входящие приглашения обрабатываются в консоли (y/n).
+- отображение найденных пиров;
+- создание общих чатов и личными обмен сообщениями;
+- обмен файлами.
 
-Для GUI (Kivy) используется тот же chat_backend; события приходят в event_queue.
 """
 
 from __future__ import annotations
@@ -57,7 +58,7 @@ def cli_loop(backend: HexChatBackend) -> None:
 
     while True:
         handle_events(backend)
-        print("\n=== Hex.Team mDNS чат ===")
+        print("\n=== Hex#Chat ===")
         print("0) Создать чат")
         print("1) Показать найденные устройства")
         print("2) Показать найденные чаты")
@@ -124,8 +125,7 @@ def cli_loop(backend: HexChatBackend) -> None:
 
 def main() -> None:
     description = """
-    Hex.Team – CLI-чат поверх py-libp2p с mDNS и локальной SQLite.
-    Общий backend (chat_backend) используется и для Kivy-приложения.
+    Hex#chat – P2P CLI/UI-чат поверх py-libp2p.
     """
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument(

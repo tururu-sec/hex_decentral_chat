@@ -1,36 +1,55 @@
-# 3DOM Hex.Team – P2P-чат (py-libp2p + mDNS) 
+Hex#chat - P2P CLI/GUI-чат поверх py-libp2p.
+UX/UI - Kivy-приложение.
 
-Децентрализованный чат в локальной сети: обнаружение устройств через mDNS, обмен сообщениями и групповые чаты без центрального сервера.
-## STACK
+Возможности:
+- поиск устройств в локальной сети через mDNS;
+- отображение найденных пиров;
+- создание общих чатов и личными обмен сообщениями;
+- обмен файлами.
 
-### BACKEND
-
-Библиотека `py-libp2p`: был исправлен баг в выставлении портов службой, при использовании собирали из изходника.
-
-Определние peers через `mDNS`
-
-### FRONTEND
-
-`Kivy` — это бесплатный кроссплатформенный фреймворк с открытым исходным кодом на Python, предназначенный для разработки приложений с графическим интерфейсом (GUI) и поддержкой мультитач.
-
-## Запуск
-
-### CLI (консоль)
-
-```bash
-python -m venv venv 
-source ./venv/bin/activate
+## Развёртка
+- Windows
+```
+python.exe -m venv venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\venv\Scripts\Activate.ps1
 pip install -e ./py-libp2p
-pip install -r requirements
 ```
 
-### Kivy (GUI)
+- Linux
+```
+python -m venv venv
+./venv/Scripts/activate.sh
+pip install -e ./py-libp2p
+```
 
-```bash
-pip install kivy
-python hex_kivy_app.py
+- Android
+Компиляция через kivy
+
+## Взаимодействие с пользователем
+### Запуск CLI режима
+```
+python .\main.py
+```
+- -p, --port PORT - Порт для прослушивания (0 = выбрать автоматически)
+- -pass, --password PASSWORD - Пароль пользователя на основе которого вычисляется ключ
+  -user, --username USERNAME  - Имя пользователя
+
+#### Отправка/получение файлов
+Отправка файла
+```
+ python .\py-libp2p\examples/bitswap/bitswap.py --mode provider --file <file>
+```
+- появится CID, PEER ID  и PORT - данные для подключения
+
+Получение файла
+```
+python .\py-libp2p\examples\bitswap\bitswap.py --mode client --provider "address peer" --cid "<cid (sdlkmsd...)>" --output <dir>
 ```
 
 
-# Архитектура
+### Графический режим (без компиляции)
+```
+python mainfront.py
+```
 

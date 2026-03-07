@@ -12,7 +12,7 @@ from hex_backend.entities.message import Message
 
 from .constants import CHAT_PROTOCOL_ID, MAX_READ_LEN, logger
 
-import bitswap
+#import hex_backend.bitswap
 
 async def handle_chat_stream(
     stream: INetStream,
@@ -82,27 +82,27 @@ async def send_create_message(host, to_peer_id: str) -> None:
     msg = Message("create", chat_id="0", sender_id=str(host.get_id()), content="", ts=time.time())
     await stream.write(msg.to_json().encode("utf8"))
 
-def send_file(host, chat_id: str, to_peer_id:str, file_path: str, port: int = 0) -> None:
-    """
-    Поднять на порту слушатель. через существующий чат передать данные для подключения 
+# def send_file(file_path: str, port: int = 0) -> None:
+#     """
+#     Поднять на порту слушатель. через существующий чат передать данные для подключения 
     
-    Отправить 
-    provider_addr, root_cid, listen_addrs = send_file("file.txt", 7777)
-    output_dir = input(...)
-    put_file(provider_addr, root_cid, output_dir, listen_addrs)
-    """
-    trio.run(bitswap.run_provider, file_path, port) #-> [provider_addr, root_cid, listen_addrs]
+#     Отправить 
+#     provider_addr, root_cid, listen_addrs = send_file("file.txt", 7777)
+#     output_dir = input(...)
+#     put_file(provider_addr, root_cid, output_dir, listen_addrs)
+#     """
+#     trio.run(hex_backend.bitswap.run_provider, file_path, port) #-> [provider_addr, root_cid, listen_addrs]
     
-    #content = f"===#= {provider_addr}:{root_cid}:{listen_addrs} =#==="
-    #send_chat_message(host, chat_id, to_peer_id, content=content)
-    return None
+#     #content = f"===#= {provider_addr}:{root_cid}:{listen_addrs} =#==="
+#     #send_chat_message(host, chat_id, to_peer_id, content=content)
+#     return None
 
     
-def put_file(  
-    provider_multiaddr_str: str,
-    root_cid_input: str,
-    output_dir: str = "/tmp",
-    port: int = 0,
-    ):
+# def put_file(  
+#     provider_multiaddr_str: str,
+#     root_cid_input: str,
+#     output_dir: str = "/tmp",
+#     port: int = 0,
+#     ):
 
-    trio.run(bitswap.run_client, provider_multiaddr_str, root_cid_input, output_dir, port)
+#     trio.run(hex_backend.bitswap.run_client, provider_multiaddr_str, root_cid_input, output_dir, port)
