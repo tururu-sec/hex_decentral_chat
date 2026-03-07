@@ -222,31 +222,43 @@
                     size: self.width, 1
 
             Button:
-                text: 'Contacts'
-                font_size: '11sp'
-                color: 0.55, 0.55, 0.60, 1
                 background_color: 0, 0, 0, 0
                 background_normal: ''
                 on_press: root.go_contacts()
+                BoxLayout:
+                    orientation: 'vertical'
+                    spacing: '2dp'
+                    padding: '0dp', '6dp'
+                    pos: self.parent.pos
+                    size: self.parent.size
+                    AsyncImage:
+                        source: 'assets/icons/contacts.png'
+                        size_hint: None, None
+                        size: '24dp', '24dp'
+                        pos_hint: {'center_x': 0.5}
+                    Label:
+                        text: 'Contacts'
+                        font_size: '10sp'
+                        color: 0.55, 0.55, 0.60, 1
+                        halign: 'center'
+                        text_size: self.size
 
+                        
             BoxLayout:
                 orientation: 'vertical'
-                spacing: '3dp'
+                spacing: '2dp'
                 padding: '0dp', '6dp'
-                Widget:
+                AsyncImage:
+                    source: 'assets/icons/chat.png'
                     size_hint: None, None
-                    size: '26dp', '22dp'
+                    size: '26dp', '26dp'
                     pos_hint: {'center_x': 0.5}
-                    canvas:
-                        Color:
-                            rgba: 0.95, 0.95, 0.97, 1
-                        Ellipse:
-                            pos: self.x, self.y + 4
-                            size: 26, 18
-                        Color:
-                            rgba: 0.95, 0.95, 0.97, 1
-                        Triangle:
-                            points: [self.x+6, self.y+4, self.x+14, self.y+4, self.x+8, self.y-1]
+                Label:
+                    text: 'Chats'
+                    font_size: '10sp'
+                    color: 0.95, 0.95, 0.97, 1
+                    halign: 'center'
+                    text_size: self.size
                 Widget:
                     size_hint: None, None
                     size: '5dp', '5dp'

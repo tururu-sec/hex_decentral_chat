@@ -15,6 +15,7 @@ import uuid
 import subprocess
 import threading
 import sys
+from kivy.uix.image import Image as KivyImage
 import os
 
 from screens.chat_screen import MessageBubble
@@ -22,6 +23,32 @@ from data.mock_data import (
     get_messages, get_contact, MESSAGES, GROUPS, CHATS,
     _save_messages, _save_chats, add_message, save_file, CONTACTS, ME
 )
+
+
+def _icon_btn(source, size=44, bg=(0,0,0,0)):
+    """Вспомогательная функция — кнопка с картинкой внутри."""
+    btn = Button(
+        size_hint=(None, None),
+        size=(dp(size), dp(size)),
+        pos_hint={'center_y': 0.5},
+        background_color=bg,
+        background_normal='',
+        background_down='',
+    )
+    pad = dp(size * 0.18)
+    img = KivyImage(
+        source=source,
+        size_hint=(None, None),
+        size=(dp(size) - pad*2, dp(size) - pad*2),
+        pos=(btn.x + pad, btn.y + pad),
+        fit_mode='contain',
+    )
+    btn.bind(
+        pos=lambda w, v, i=img, p=pad: setattr(i, 'pos', (v[0]+p, v[1]+p)),
+        size=lambda w, v, i=img, p=pad: setattr(i, 'size', (v[0]-p*2, v[1]-p*2)),
+    )
+    btn.add_widget(img)
+    return btn
 
 
 class GroupChatScreen(Screen):
@@ -219,12 +246,10 @@ class GroupChatScreen(Screen):
         )
         title_lbl.bind(size=lambda w,v: setattr(w,'text_size',v))
 
-        close_btn = Button(
-            text='✕', size_hint=(None,None), size=(dp(36),dp(36)),
-            background_color=(0,0,0,0), background_normal='',
-            color=(0.60,0.60,0.65,1), font_size='18sp',
-        )
+        # Кнопка закрыть — redkrest.png
+        close_btn = _icon_btn('assets/icons/redkrest.png', size=36)
         close_btn.bind(on_press=lambda x: modal.dismiss())
+
         top_row.add_widget(title_lbl)
         top_row.add_widget(close_btn)
 
@@ -264,12 +289,12 @@ class GroupChatScreen(Screen):
         header.add_widget(top_row)
         header.add_widget(rename_row)
 
-        # ── Список ──
+        # ── Список участников ──
         scroll = ScrollView(do_scroll_x=False)
         members_box = BoxLayout(orientation='vertical', size_hint_y=None, spacing=0)
         members_box.bind(minimum_height=members_box.setter('height'))
 
-        # ── Пикер добавления ──
+        # ── Пикер добавления участника ──
         def show_add_picker(x):
             picker = ModalView(
                 size_hint=(0.88,0.65),
@@ -401,7 +426,7 @@ class GroupChatScreen(Screen):
                 )
                 av.add_widget(al)
 
-                # Имя + статус
+                # Имя + статус онлайн
                 info = BoxLayout(orientation='vertical', spacing=dp(2))
                 name_lbl = Label(
                     text=contact['name'] + (' (you)' if is_me else ''),
@@ -424,25 +449,21 @@ class GroupChatScreen(Screen):
                 row.add_widget(info)
 
                 if not is_me:
-                    # Перейти в ЛС
-                    dm_btn = Button(
-                        text='💬', font_size='18sp',
-                        size_hint=(None,None), size=(dp(44),dp(44)),
-                        pos_hint={'center_y': 0.5},
-                        background_color=(0.22,0.44,0.95,0.20),
-                        background_normal='', color=(0.22,0.44,0.95,1),
+                    # Кнопка перейти в ЛС — иконка chat.png
+                    dm_btn = _icon_btn(
+                        'assets/icons/chat.png', size=44,
+                        bg=(0.22,0.44,0.95,0.20),
                     )
-                    
+
                     def go_dm(x, cid=member_id, cname=contact['name'],
-                            cinit=initials, cidx=i):
+                              cinit=initials, cidx=i):
                         modal.dismiss()
-                        # Берём ScreenManager через self (GroupChatScreen)
                         sm = self.manager
                         chat_id = f'chat_{cid}'
                         existing = next((c for c in CHATS if c['id'] == chat_id), None)
                         if not existing:
                             CHATS.append({'id': chat_id, 'contact_id': cid,
-                                        'is_group': False, 'last_time': 'now'})
+                                          'is_group': False, 'last_time': 'now'})
                             MESSAGES[chat_id] = []
                             _save_chats()
                         screen = sm.get_screen('chat')
@@ -453,14 +474,14 @@ class GroupChatScreen(Screen):
                         screen.is_peer_online = contact.get('is_online', False)
                         sm.current = 'chat'
 
-                    # Исключить
-                    kick_btn = Button(
-                        text='✕', font_size='16sp',
-                        size_hint=(None,None), size=(dp(44),dp(44)),
-                        pos_hint={'center_y': 0.5},
-                        background_color=(0.82,0.20,0.20,0.20),
-                        background_normal='', color=(0.90,0.30,0.30,1),
+                    dm_btn.bind(on_press=go_dm)
+
+                    # Кнопка исключить — иконка delete.png
+                    kick_btn = _icon_btn(
+                        'assets/icons/delete.png', size=44,
+                        bg=(0.82,0.20,0.20,0.20),
                     )
+
                     def do_kick(x, mid=member_id):
                         if mid in group['member_ids']:
                             group['member_ids'].remove(mid)
@@ -468,12 +489,14 @@ class GroupChatScreen(Screen):
                         title_lbl.text = f'{group["name"]}  •  {len(group["member_ids"])} members'
                         _save_messages()
                         rebuild_members()
+
                     kick_btn.bind(on_press=do_kick)
 
                     row.add_widget(dm_btn)
                     row.add_widget(kick_btn)
+
                 else:
-                    # Выйти
+                    # Кнопка выйти из группы
                     leave_btn = Button(
                         text='Exit', font_size='12sp',
                         size_hint=(None,None), size=(dp(54),dp(36)),
@@ -493,7 +516,7 @@ class GroupChatScreen(Screen):
 
                 members_box.add_widget(row)
 
-            # Кнопка добавить
+            # Кнопка добавить участника
             add_btn = Button(
                 text='+ Add member',
                 size_hint_y=None, height=dp(50),

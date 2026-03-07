@@ -7,7 +7,6 @@ import uuid
 import subprocess
 import threading
 import sys
-import shutil
 import os
 from data.mock_data import get_messages, add_message, get_contact, MESSAGES, _save_messages, save_file
 
