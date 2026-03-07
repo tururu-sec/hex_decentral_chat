@@ -27,7 +27,7 @@ class HexChatBackend:
     _port: int = 0
     _key_pair = None
 
-    def start(self, port: int = 0, key_pair=None) -> str:
+    def start(self, port: int = 0, key_pair=None, password: str = '', username: str = '', no_use_db: bool = False) -> str:
         """Запуск хоста в фоновом потоке. Возвращает peer_id после старта."""
         if self._thread is not None and self._thread.is_alive():
             return self.get_peer_id()
@@ -36,7 +36,7 @@ class HexChatBackend:
         ready = threading.Event()
         self._thread = threading.Thread(
             target=run_backend,
-            args=(port, self._command_queue, self.event_queue, key_pair, ready),
+            args=(port, self._command_queue, self.event_queue, key_pair, ready, password, username, no_use_db),
             daemon=True,
         )
         self._thread.start()

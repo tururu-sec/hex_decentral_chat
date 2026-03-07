@@ -18,6 +18,7 @@ class ChatList:
         self._lock = threading.Lock()
     
     def update_from_mdns(self, peerinfo: PeerInfo) -> None:
+        logger.info("zalupa")
         pid = str(peerinfo.peer_id)
         addr_str = str(peerinfo.addrs[0]) if peerinfo.addrs else ""
         now = time.time()

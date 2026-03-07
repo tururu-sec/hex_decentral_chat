@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import queue
+#import secrets
 import secrets
 import threading
 import uuid
@@ -30,6 +31,8 @@ from .mdns import register_mdns
 from .entities.peer_directory import PeerDirectory
 from .protocol import handle_chat_stream, send_chat_message
 
+from hashlib import sha256
+from random import randbytes
 # GossipSub/Pubsub — опционально
 try:
     from libp2p.pubsub.gossipsub import GossipSub
@@ -48,6 +51,9 @@ def run_backend(
     event_queue: queue.Queue,
     key_pair=None,
     ready_event: Optional[threading.Event] = None,
+    password: Optional[str] = '',
+    username: Optional[str] = 'user',
+    no_use_db: bool = False,
 ) -> None:
     from libp2p.utils.address_validation import find_free_port, get_available_interfaces
 
@@ -55,8 +61,13 @@ def run_backend(
         port = find_free_port()
 
     if key_pair is None:
-        secret = secrets.token_bytes(32)
-        key_pair = create_new_key_pair(secret)
+        salt = 'kjnsdw4qJKdj4ilD7W92'
+        secret = sha256()
+        if password:
+            secret.update((password+salt).encode(encoding="utf-8")) #secrets.token_bytes(32)
+        else: 
+            secret.update(randbytes(32))
+        key_pair = create_new_key_pair(secret.digest())
 
     chat_list = ChatList()
     peer_list = PeerDirectory()
@@ -175,6 +186,7 @@ def run_backend(
                                 await send_chat_message(host, chat_id=chat_id, to_peer_id=peer_id, content=text)
                             result_q.put(None)
                         elif cmd == "list_chats":
+                            logger.info(chat_list.chats)
                             result_q.put(chat_list.list_chats())
                         elif cmd == "list_peers":
                             result_q.put(peer_list.list_peers())

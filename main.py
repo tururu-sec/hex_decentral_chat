@@ -122,11 +122,32 @@ def main() -> None:
         type=int,
         help="Порт для прослушивания (0 = выбрать автоматически)",
     )
+    parser.add_argument(
+        "-pass",
+        "--password",
+        default='',
+        type=str,
+        help="Пароль пользователя на основе которого вычисляется ключ",
+    )
+    parser.add_argument(
+        "-user",
+        "--username",
+        default='user',
+        type=str,
+        help="Имя пользователя",
+    )
+    parser.add_argument(
+        "-no-db",
+        "--no-use-db",
+        default=True,  #False
+        type=bool,
+        help="Запуск без сохранения в локальную SQLite-базу",
+    )
     args = parser.parse_args()
 
     backend = HexChatBackend()
     try:
-        backend.start(port=args.port)
+        backend.start(port=args.port, password=args.password, username=args.username, no_use_db=args.no_use_db)
         cli_loop(backend)
     except KeyboardInterrupt:
         print("\nВыход по Ctrl+C")
