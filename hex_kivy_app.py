@@ -91,6 +91,8 @@ BoxLayout:
 class HexKivyApp(App):
     backend: HexChatBackend = ObjectProperty(None, allownone=True)
     _clock_events: List[Any] = []
+    _open_chat_id: str | None = None
+    _chat_hist_label: Label | None = None
 
     def build(self):
         self.backend = HexChatBackend()
@@ -109,6 +111,8 @@ class HexKivyApp(App):
         """Опрос событий backend раз в 0.5 сек (в главном потоке Kivy)."""
         ev = Clock.schedule_interval(self._poll_events, 0.5)
         self._clock_events.append(ev)
+        ev_refresh = Clock.schedule_interval(self._refresh_open_chat, 2.0)
+        self._clock_events.append(ev_refresh)
 
     def _poll_events(self, dt):
         if not self.backend or not self.root:
@@ -150,6 +154,27 @@ class HexKivyApp(App):
     def _on_message(self, data: dict):
         ts = time.strftime("%H:%M", time.localtime(data.get("ts", time.time())))
         self._log(f"[{ts}] {data.get('from_peer', '')[:8]}...: {data.get('content', '')[:50]}")
+        if getattr(self, "_open_chat_id", None) == data.get("chat_id"):
+            self._refresh_open_chat()
+
+    def _refresh_open_chat(self) -> None:
+        """Обновить текст истории в открытом окне чата."""
+        if not self.backend or not self._open_chat_id or not self._chat_hist_label:
+            return
+        try:
+            msgs = self.backend.list_messages(self._open_chat_id, limit=15)
+            hist = "\n".join(
+                f"[{time.strftime('%H:%M', time.localtime(r['ts']))}] {r['sender_id'][:8]}: {r['content'][:40]}"
+                for r in msgs
+            ) or "Нет сообщений"
+            self._chat_hist_label.text = hist
+            self._chat_hist_label.height = min(200, len(msgs) * 22)
+        except Exception:
+            pass
+
+    def _clear_open_chat(self) -> None:
+        self._open_chat_id = None
+        self._chat_hist_label = None
 
     def _log(self, msg: str):
         if self.root and hasattr(self.root, "ids") and "log_label" in self.root.ids:
@@ -232,7 +257,10 @@ class HexKivyApp(App):
             f"[{time.strftime('%H:%M', time.localtime(r['ts']))}] {r['sender_id'][:8]}: {r['content'][:40]}"
             for r in msgs
         ) or "Нет сообщений"
-        content.add_widget(Label(text=hist, size_hint_y=None, height=min(200, len(msgs) * 22)))
+        hist_label = Label(text=hist, size_hint_y=None, height=min(200, len(msgs) * 22))
+        content.add_widget(hist_label)
+        self._open_chat_id = chat_id
+        self._chat_hist_label = hist_label
         text_input = TextInput(hint_text="Сообщение", size_hint_y=None, height=40, multiline=False)
 
         def send(_):
@@ -249,6 +277,7 @@ class HexKivyApp(App):
         content.add_widget(text_input)
         content.add_widget(Button(text="Отправить", size_hint_y=None, height=40, on_press=send))
         popup = Popup(title=name, content=content, size_hint=(0.9, 0.5))
+        popup.bind(on_dismiss=lambda *a: self._clear_open_chat())
         popup.open()
 
     def on_stop(self):

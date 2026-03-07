@@ -146,7 +146,10 @@ async def _handle_chat_stream(
                 from_peer = msg.get("from_peer")
                 chat_name = msg.get("chat_name", f"chat-{chat_id}")
                 if chat_id and from_peer:
-                    db.create_chat(chat_id, chat_name, members=[local_peer_id, from_peer])
+                    if db.chat_exists(chat_id):
+                        db.add_chat_members(chat_id, [from_peer])
+                    else:
+                        db.create_chat(chat_id, chat_name, members=[local_peer_id, from_peer])
                     logger.info("Пир %s принял приглашение в чат %s", from_peer, chat_id)
             elif kind == "chat_message":
                 chat_id = msg.get("chat_id")
@@ -266,7 +269,7 @@ def _run_backend(
         async def connect_to_new_peers_loop() -> None:
             """Периодически подключаемся к обнаруженным пирам (нужно для GossipSub и для стримов)."""
             while True:
-                await trio.sleep(5)
+                await trio.sleep(2)
                 for peer in peer_dir.list_peers():
                     if peer.peer_id in connected_peers:
                         continue
@@ -361,11 +364,14 @@ def _run_backend(
                             chat_id = str(uuid.uuid4())
                             members = [local_peer_id] + list(peer_ids)
                             db.create_chat(chat_id, name, members=members)
-                            for pid in peer_ids:
-                                try:
-                                    await _send_invite(host, pid, chat_id, name)
-                                except Exception as e:
-                                    logger.error("Не удалось отправить приглашение %s: %s", pid, e)
+                            async def send_all_invites() -> None:
+                                async with trio.open_nursery() as inv_nursery:
+                                    for pid in peer_ids:
+                                        inv_nursery.start_soon(_send_invite, host, pid, chat_id, name)
+                            try:
+                                await send_all_invites()
+                            except Exception as e:
+                                logger.error("Ошибка при отправке приглашений: %s", e)
                             result_q.put((chat_id, name))
                         elif cmd == "send_message":
                             chat_id, text = args[0], args[1]

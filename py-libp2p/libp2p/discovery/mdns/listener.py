@@ -37,7 +37,7 @@ class PeerListener(ServiceListener):
         if name == self.service_name:
             return
         logger.debug(f"Adding service: {name}")
-        info = zc.get_service_info(type_, name, timeout=5000)
+        info = zc.get_service_info(type_, name, timeout=1000)
         if not info:
             return
         peer_info = self._extract_peer_info(info)
@@ -56,7 +56,7 @@ class PeerListener(ServiceListener):
         logger.debug(f"Removed Peer: {peer_id}")
 
     def update_service(self, zc: Zeroconf, type_: str, name: str) -> None:
-        info = zc.get_service_info(type_, name, timeout=5000)
+        info = zc.get_service_info(type_, name, timeout=1000)
         if not info:
             return
         peer_info = self._extract_peer_info(info)
