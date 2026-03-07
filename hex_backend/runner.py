@@ -19,6 +19,10 @@ from libp2p.peer.id import ID
 from libp2p.tools.async_service.trio_service import background_trio_service
 from hex_backend.entities.message import Message
 
+from libp2p.security.noise.transport import (
+    PROTOCOL_ID as NOISE_PROTOCOL_ID,
+    Transport as NoiseTransport,
+)
 
 from .constants import (
     CHAT_PROTOCOL_ID,
@@ -75,7 +79,21 @@ def run_backend(
     peer_list = PeerDirectory()
 
     listen_addrs = get_available_interfaces(port)
-    host = new_host(key_pair=key_pair, enable_mDNS=True)
+    # Create a Noise security transport
+    noise_transport = NoiseTransport(
+        # local_key_pair: The key pair used for libp2p identity and authentication
+        libp2p_keypair=key_pair,
+        # noise_privkey: The private key used for Noise protocol encryption
+        noise_privkey=key_pair.private_key,
+        # early_data: Optional data to send during the handshake
+        # (None means no early data)
+        early_data=None,
+    )
+
+    # Create a security options dictionary mapping protocol ID to transport
+    security_options = {NOISE_PROTOCOL_ID: noise_transport}
+
+    host = new_host(key_pair=key_pair, enable_mDNS=True, sec_opt=security_options)
     register_mdns(peer_list, chat_list, host)
     invite_send_channel, invite_recv_channel = trio.open_memory_channel(32)
 
