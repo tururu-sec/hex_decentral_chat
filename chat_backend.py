@@ -96,7 +96,7 @@ class PeerDirectory:
 
 
 def _register_mdns(peer_dir: PeerDirectory, host=None) -> None:
-    """Регистрация обработчика mDNS. Если передан host — добавляем адреса в peerstore с TTL 6000 с.
+    """Регистрация обработчика mDNS. Если передан host — добавляем адреса в peerstore с TTL 600 с.
     Иначе при отправке будет «No known addresses» (встроенный mDNS ставит TTL=10 с, адреса истекают)."""
 
     def on_peer_discovery(peerinfo: PeerInfo) -> None:
@@ -104,7 +104,7 @@ def _register_mdns(peer_dir: PeerDirectory, host=None) -> None:
             peer_dir.update_from_mdns(peerinfo)
             if host is not None and peerinfo.addrs:
                 try:
-                    host.get_peerstore().add_addrs(peerinfo.peer_id, peerinfo.addrs, 6000)
+                    host.get_peerstore().add_addrs(peerinfo.peer_id, peerinfo.addrs, 600)
                 except Exception as e:  # noqa: BLE001
                     logger.debug("peerstore.add_addrs: %s", e)
         except Exception as exc:
@@ -144,18 +144,28 @@ async def _handle_chat_stream(
                 chat_id = msg.get("chat_id")
                 from_peer = msg.get("from_peer")
                 content = msg.get("content", "")
-                ts = msg.get("ts", time.time())
-                if chat_id and from_peer and content:
+                try:
+                    ts = msg.get("ts", time.time())
+                    ts = float(ts) if ts is not None else time.time()
+                except (TypeError, ValueError):
+                    ts = time.time()
+                if chat_id and from_peer is not None and content is not None:
                     if not db.chat_exists(chat_id):
-                        db.create_chat(chat_id, f"chat-{chat_id[:6]}", members=[local_peer_id, from_peer])
-                    db.save_message(chat_id, from_peer, content, ts=ts)
-                    message_callback({"chat_id": chat_id, "from_peer": from_peer, "content": content, "ts": ts})
+                        db.create_chat(chat_id, f"chat-{chat_id[:6]}", members=[local_peer_id, str(from_peer)])
+                    db.save_message(chat_id, str(from_peer), str(content), ts=ts)
+                    try:
+                        message_callback({"chat_id": chat_id, "from_peer": str(from_peer), "content": str(content), "ts": ts})
+                    except Exception as cb_err:  # noqa: BLE001
+                        logger.warning("message_callback: %s", cb_err)
             else:
                 logger.debug("Получено сообщение неизвестного типа: %s", msg)
     except Exception as e:
-        logger.error("Ошибка в handle_chat_stream: %s", e)
+        logger.exception("Ошибка в handle_chat_stream: %s", e)
     finally:
-        await stream.close()
+        try:
+            await stream.close()
+        except Exception:  # noqa: BLE001
+            pass
 
 
 async def _send_invite(host, peer_id_str: str, chat_id: str, chat_name: str) -> None:
