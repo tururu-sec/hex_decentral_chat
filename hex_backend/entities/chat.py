@@ -37,7 +37,6 @@ class ChatList:
         self._lock = threading.Lock()
     
     def update_from_mdns(self, peerinfo: PeerInfo) -> None:
-        logger.info("zalupa")
         pid = str(peerinfo.peer_id)
         addr_str = str(peerinfo.addrs[0]) if peerinfo.addrs else ""
         now = time.time()
@@ -45,7 +44,6 @@ class ChatList:
             # self.chats[pid] = Chat(pid)
             # self.chats[pid].add_peer(DiscoveredPeer(pid, addr_str, now))
             self.chats["0"].add_peer(DiscoveredPeer(pid, addr_str, now))
-        logger.info("Найден пир через mDNS: %s %s", pid, addr_str)
 
     def list_chats(self) -> Dict[str, Chat]:
         with self._lock:
@@ -59,7 +57,6 @@ class ChatList:
 
         
     def get_peers(self, chat_id):
-        logger.info(self.chats.keys())
         with self._lock:
             return self.chats[chat_id].peers.copy()
     

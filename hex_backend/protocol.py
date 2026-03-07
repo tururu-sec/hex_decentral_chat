@@ -35,7 +35,6 @@ async def handle_chat_stream(
             except Exception as e:  # noqa: BLE001
                 logger.warning("Не удалось распарсить входящее сообщение: %s", e)
                 continue
-            logger.info(msg)
 
             message = Message.from_json(msg)
             if message.type == "chat_message":

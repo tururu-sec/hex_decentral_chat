@@ -68,7 +68,6 @@ class HexChatBackend:
 
     def list_chats(self) -> List[dict]:
         chats: Dict[str, Chat] = self._call("list_chats")
-        print(chats)
         return [{"chat_id": p[0], "count": len(p[1].peers)} for p in chats.items()]
     
     def list_peers(self) -> List[dict]:
@@ -87,6 +86,9 @@ class HexChatBackend:
     
     def create_chat(self, pid):
         self._call("create_chat", (pid,))
+
+    def create(self, pid, add):
+        self._call("create", (pid,add,))
         
     def get_messages(self, msg: Message):
         return self._call("get_messages", (msg,))

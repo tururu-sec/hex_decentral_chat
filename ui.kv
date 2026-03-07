@@ -1,0 +1,63 @@
+Root:
+    ChatsScreen:
+    ChatScreen:
+
+
+<ChatsScreen>:
+    name: "chats"
+
+    BoxLayout:
+        orientation: "vertical"
+
+        Button:
+            text: "Refresh"
+            size_hint_y: None
+            height: 50
+            on_press: root.load_chats()
+
+        ScrollView:
+            GridLayout:
+                cols: 1
+                size_hint_y: None
+                height: self.minimum_height
+
+                # список чатов
+                # chats = [{"chat_id":..., "count":...}]
+
+                RecycleView:
+                    viewclass: "Button"
+                    data: [{"text": str(x["chat_id"]), "on_press": lambda x=x: root.open_chat(x["chat_id"])} for x in root.chats]
+
+
+<ChatScreen>:
+    name: "chat"
+
+    BoxLayout:
+        orientation: "vertical"
+
+        ScrollView:
+
+            GridLayout:
+                cols: 1
+                size_hint_y: None
+                height: self.minimum_height
+
+                # сообщения
+
+                RecycleView:
+                    viewclass: "Label"
+                    data: [{"text": str(m)} for m in root.messages]
+
+        BoxLayout:
+            size_hint_y: None
+            height: 50
+
+            TextInput:
+                id: input
+                multiline: False
+
+            Button:
+                text: "Send"
+                size_hint_x: None
+                width: 100
+                on_press: root.send_message()
