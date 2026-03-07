@@ -227,8 +227,7 @@ class BasicHost(IHost):
         self.multiselect = Multiselect(dict(default_protocols.items()))
         self.multiselect_client = MultiselectClient()
         self.mDNS = None
-        if enable_mDNS:
-            self.mDNS = MDNSDiscovery(network)
+        self._enable_mDNS = enable_mDNS
 
         # Initialize bootstrap discovery container. Keep attribute defined so
         # we can avoid hasattr checks elsewhere.
@@ -365,8 +364,38 @@ class BasicHost(IHost):
             network = self.get_network()
             async with background_trio_service(network):
                 await network.listen(*listen_addrs)
-                if self.mDNS is not None:
-                    logger.debug("Starting mDNS Discovery")
+                if self._enable_mDNS:
+                    # Use the actual bound port so mDNS advertises the same port we listen on
+                    mdns_port = 8000
+                    for addr in self.get_transport_addrs():
+                        try:
+                            tcp_val = addr.value_for_protocol("tcp")
+                            if tcp_val is not None and str(tcp_val).strip():
+                                p = int(tcp_val)
+                                if 0 < p <= 65535:
+                                    mdns_port = p
+                                    break
+                        except (KeyError, ValueError, TypeError, AttributeError):
+                            continue
+                    if mdns_port == 8000:
+                        for addr in listen_addrs:
+                            try:
+                                tcp_val = addr.value_for_protocol("tcp")
+                                if tcp_val is not None and str(tcp_val).strip():
+                                    p = int(tcp_val)
+                                    if 0 < p <= 65535:
+                                        mdns_port = p
+                                        break
+                            except (KeyError, ValueError, TypeError, AttributeError):
+                                continue
+                    self.mDNS = MDNSDiscovery(network, port=mdns_port)
+                    if mdns_port == 8000:
+                        logger.warning(
+                            "mDNS: не удалось извлечь порт из listen_addrs, используем 8000. "
+                            "Убедитесь, что хост слушает на 8000 или задайте -p явно."
+                        )
+                    else:
+                        logger.info("mDNS: объявление порта %s", mdns_port)
                     self.mDNS.start()
                 if self.upnp is not None:
                     upnp_manager = self.upnp
@@ -384,6 +413,7 @@ class BasicHost(IHost):
                 finally:
                     if self.mDNS is not None:
                         self.mDNS.stop()
+                        self.mDNS = None
                     if self.upnp and self.upnp.get_external_ip():
                         upnp_manager = self.upnp
                         logger.debug("Removing UPnP port mappings")
