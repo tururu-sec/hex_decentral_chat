@@ -24,6 +24,7 @@ from libp2p.abc import PeerInfo
 from libp2p.crypto.secp256k1 import create_new_key_pair
 from libp2p.custom_types import TProtocol
 from libp2p.discovery.events.peerDiscovery import peerDiscovery
+from libp2p.network.stream.exceptions import StreamEOF
 from libp2p.network.stream.net_stream import INetStream
 from libp2p.peer.id import ID
 from libp2p.tools.async_service.trio_service import background_trio_service
@@ -121,7 +122,11 @@ async def _handle_chat_stream(
 ) -> None:
     try:
         while True:
-            raw = await stream.read(MAX_READ_LEN)
+            try:
+                raw = await stream.read(MAX_READ_LEN)
+            except StreamEOF:
+                # Отправитель закрыл стрим после отправки — нормальное завершение
+                break
             if not raw:
                 break
             try:
