@@ -1,5 +1,5 @@
-Hex#chat - P2P CLI/GUI-чат поверх py-libp2p.
-UX/UI - Kivy-приложение.
+# Hex#chat - P2P CLI/GUI-чат поверх py-libp2p.
+## UX/UI - Kivy-приложение.
 
 Возможности:
 - поиск устройств в локальной сети через mDNS;
