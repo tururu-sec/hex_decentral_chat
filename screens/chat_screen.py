@@ -6,8 +6,10 @@ from datetime import datetime
 import uuid
 import subprocess
 import threading
+import sys
+import shutil
 import os
-from data.mock_data import get_messages, add_message, get_contact, MESSAGES, _save_messages
+from data.mock_data import get_messages, add_message, get_contact, MESSAGES, _save_messages, save_file
 
 
 class MessageBubble(BoxLayout):
@@ -18,7 +20,23 @@ class MessageBubble(BoxLayout):
     status_icon  = StringProperty('')
     msg_id       = StringProperty('')
     image_path   = StringProperty('')
-    file_name    = StringProperty('')  # ← для не-картинок
+    file_name    = StringProperty('')
+    file_path    = StringProperty('')
+    file_size    = StringProperty('')
+
+    def open_file(self):
+        if not self.file_path or not os.path.exists(self.file_path):
+            print(f'[File] Не найден: {self.file_path}')
+            return
+        try:
+            if sys.platform.startswith('linux'):
+                subprocess.Popen(['xdg-open', self.file_path])
+            elif sys.platform == 'darwin':
+                subprocess.Popen(['open', self.file_path])
+            elif sys.platform == 'win32':
+                os.startfile(self.file_path)
+        except Exception as e:
+            print(f'[File] Ошибка открытия: {e}')
 
 
 class ChatScreen(Screen):
@@ -58,8 +76,10 @@ class ChatScreen(Screen):
                 msg_id       = msg['id'],
                 message_text = msg.get('text', ''),
                 image_path   = msg.get('image_path', ''),
-                sender_name  = sender_name,
                 file_name    = msg.get('file_name', ''),
+                file_path    = msg.get('file_path', ''),
+                file_size    = msg.get('file_size', ''),
+                sender_name  = sender_name,
                 time_str     = msg['time'],
                 is_mine      = msg['is_mine'],
                 status_icon  = msg.get('status', ''),
@@ -80,7 +100,9 @@ class ChatScreen(Screen):
             msg_id       = msg['id'],
             message_text = msg['text'],
             image_path   = '',
-            file_name    = msg['file_name'],
+            file_name    = '',
+            file_path    = '',
+            file_size    = '',
             sender_name  = '',
             time_str     = msg['time'],
             is_mine      = True,
@@ -90,30 +112,22 @@ class ChatScreen(Screen):
         Clock.schedule_once(
             lambda dt: setattr(self.ids.messages_scroll, 'scroll_y', 0), 0.05)
 
-    
-
     def attach_file(self):
         thread = threading.Thread(target=self._open_file_dialog)
         thread.daemon = True
         thread.start()
 
     def _open_file_dialog(self):
-        
-
         try:
-            # Пробуем zenity (GNOME/GTK)
             result = subprocess.run(
-                ['zenity', '--file-selection',
-                '--title=Выбери файл',
-                '--file-filter=Изображения | *.png *.jpg *.jpeg *.gif *.webp',
-                '--file-filter=Все файлы | *.*'],
+                ['zenity', '--file-selection', '--title=Выбери файл',
+                 '--file-filter=Изображения | *.png *.jpg *.jpeg *.gif *.webp',
+                 '--file-filter=Все файлы | *.*'],
                 capture_output=True, text=True
             )
             path = result.stdout.strip()
-
         except FileNotFoundError:
             try:
-                # Пробуем kdialog (KDE)
                 result = subprocess.run(
                     ['kdialog', '--getopenfilename', '.'],
                     capture_output=True, text=True
@@ -126,26 +140,24 @@ class ChatScreen(Screen):
         if path and os.path.exists(path):
             Clock.schedule_once(lambda dt: self._send_file(path))
 
-    def _on_file_selected(self, selection):
-        if not selection:
-            return
-        Clock.schedule_once(lambda dt: self._send_file(selection[0]))
-
     def _send_file(self, path):
-        import os
-        # Определяем тип файла
+        stored_path = save_file(path)
         ext = os.path.splitext(path)[1].lower()
         is_image = ext in ('.png', '.jpg', '.jpeg', '.gif', '.webp')
+        file_name = os.path.basename(path)
+        file_size = self._human_size(os.path.getsize(stored_path))
 
         msg = {
-            'id': str(uuid.uuid4()),
-            'text': '' if is_image else os.path.basename(path),
-            'image_path': path if is_image else '',
-            'file_path': path if not is_image else '',
-            'sender_id': 'user_me',
-            'time': datetime.now().strftime('%H:%M'),
-            'is_mine': True,
-            'status': '✓',
+            'id':         str(uuid.uuid4()),
+            'text':       '',
+            'image_path': stored_path if is_image else '',
+            'file_name':  '' if is_image else file_name,
+            'file_path':  stored_path,
+            'file_size':  file_size,
+            'sender_id':  'user_me',
+            'time':       datetime.now().strftime('%H:%M'),
+            'is_mine':    True,
+            'status':     '✓',
         }
         MESSAGES.setdefault(self.chat_id, []).append(msg)
         _save_messages()
@@ -156,8 +168,11 @@ class ChatScreen(Screen):
 
         self.ids.messages_layout.add_widget(MessageBubble(
             msg_id       = msg['id'],
-            message_text = msg['text'],
+            message_text = '',
             image_path   = msg['image_path'],
+            file_name    = msg['file_name'],
+            file_path    = msg['file_path'],
+            file_size    = msg['file_size'],
             sender_name  = '',
             time_str     = msg['time'],
             is_mine      = True,
@@ -165,6 +180,13 @@ class ChatScreen(Screen):
         ))
         Clock.schedule_once(
             lambda dt: setattr(self.ids.messages_scroll, 'scroll_y', 0), 0.05)
+
+    def _human_size(self, size):
+        for unit in ('B', 'KB', 'MB', 'GB'):
+            if size < 1024:
+                return f'{size:.1f} {unit}'
+            size /= 1024
+        return f'{size:.1f} GB'
 
     def go_back(self):
         self.manager.current = 'chat_list'

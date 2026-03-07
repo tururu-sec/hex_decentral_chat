@@ -13,7 +13,7 @@
         size_hint_x: 0.2 if root.is_mine else None
         width: 0
 
-    # Пузырь — ограничен по ширине
+    # Пузырь
     BoxLayout:
         orientation: 'vertical'
         size_hint_x: None
@@ -42,7 +42,7 @@
             opacity: 1 if root.sender_name and not root.is_mine else 0
             padding: '12dp', '8dp', '12dp', '0dp'
 
-        # Картинка — без padding, во всю ширину пузыря
+        # Картинка
         AsyncImage:
             source: root.image_path if root.image_path else ''
             size_hint_y: None
@@ -58,7 +58,86 @@
                     size: self.size
                     radius: [16,16,4,4] if not root.message_text else [4,4,4,4]
 
-        # Текст
+        # Файловый блок — нажимаемый
+        BoxLayout:
+            size_hint_y: None
+            height: '64dp' if root.file_name else '0dp'
+            opacity: 1 if root.file_name else 0
+            padding: '10dp', '8dp'
+            spacing: '12dp'
+
+            canvas.before:
+                Color:
+                    rgba: (0.25,0.47,0.85,1) if root.is_mine else (0.93,0.93,0.96,1)
+                RoundedRectangle:
+                    pos: self.pos
+                    size: self.size
+                    radius: [10,10,10,10]
+
+            # Иконка файла
+            Widget:
+                size_hint: None, None
+                size: '40dp', '40dp'
+                pos_hint: {'center_y': 0.5}
+                canvas:
+                    Color:
+                        rgba: (1,1,1,0.2) if root.is_mine else (0.33,0.55,0.95,0.15)
+                    RoundedRectangle:
+                        pos: self.pos
+                        size: self.size
+                        radius: [8,8,8,8]
+                Label:
+                    text: 'F'
+                    font_size: '20sp'
+                    bold: True
+                    color: (1,1,1,0.9) if root.is_mine else (0.33,0.55,0.95,1)
+                    pos: self.parent.pos
+                    size: self.parent.size
+                    halign: 'center'
+                    valign: 'middle'
+                    text_size: self.parent.size
+
+            # Имя + размер
+            BoxLayout:
+                orientation: 'vertical'
+                spacing: '2dp'
+                Label:
+                    text: root.file_name
+                    font_size: '13sp'
+                    bold: True
+                    color: (1,1,1,1) if root.is_mine else (0.08,0.08,0.12,1)
+                    halign: 'left'
+                    valign: 'middle'
+                    text_size: self.size
+                    shorten: True
+                    shorten_from: 'right'
+                Label:
+                    text: root.file_size
+                    font_size: '11sp'
+                    color: (1,1,1,0.65) if root.is_mine else (0.55,0.55,0.60,1)
+                    halign: 'left'
+                    valign: 'middle'
+                    text_size: self.size
+
+            # Кнопка открыть
+            Button:
+                size_hint: None, None
+                size: '36dp', '36dp'
+                pos_hint: {'center_y': 0.5}
+                background_color: 0, 0, 0, 0
+                background_normal: ''
+                on_press: root.open_file()
+                Label:
+                    text: '▶'
+                    font_size: '18sp'
+                    color: (1,1,1,0.9) if root.is_mine else (0.33,0.55,0.95,1)
+                    pos: self.parent.pos
+                    size: self.parent.size
+                    halign: 'center'
+                    valign: 'middle'
+                    text_size: self.size
+
+        # Текст сообщения
         Label:
             text: root.message_text
             font_size: '14sp'
@@ -103,7 +182,6 @@
     BoxLayout:
         orientation: 'vertical'
 
-        # Топбар
         BoxLayout:
             size_hint_y: None
             height: '60dp'
@@ -172,7 +250,6 @@
                     valign: 'middle'
                     text_size: self.parent.size
 
-        # Сообщения
         ScrollView:
             id: messages_scroll
             do_scroll_x: False
@@ -184,7 +261,6 @@
                 padding: '0dp', '12dp'
                 spacing: '6dp'
 
-        # Поле ввода
         BoxLayout:
             size_hint_y: None
             height: '60dp'
@@ -202,7 +278,6 @@
                     pos: self.x, self.top
                     size: self.width, 1
 
-            # Скрепка — теперь работает
             Button:
                 size_hint: None, None
                 size: '36dp', '36dp'
@@ -233,7 +308,6 @@
                 pos_hint: {'center_y': 0.5}
                 on_text_validate: root.send_message()
 
-            # Кнопка отправить / микрофон
             Button:
                 size_hint: None, None
                 size: '36dp', '36dp'
@@ -246,6 +320,7 @@
                     pos: self.parent.x + dp(4), self.parent.y + dp(4)
                     size: self.parent.width - dp(8), self.parent.height - dp(8)
                     size_hint: None, None
+
 
 <GroupChatScreen>:
     canvas.before:
@@ -286,24 +361,31 @@
                     valign: 'middle'
                     text_size: self.size
 
-            BoxLayout:
-                orientation: 'vertical'
-                spacing: '1dp'
-                Label:
-                    text: root.chat_name
-                    font_size: '15sp'
-                    bold: True
-                    color: 0.08, 0.08, 0.12, 1
-                    halign: 'center'
-                    valign: 'middle'
-                    text_size: self.size
-                Label:
-                    text: str(len(root.members)) + ' members'
-                    font_size: '12sp'
-                    color: 0.55, 0.55, 0.60, 1
-                    halign: 'center'
-                    valign: 'middle'
-                    text_size: self.size
+            # Нажимаем — открываем участников
+            Button:
+                background_color: 0, 0, 0, 0
+                background_normal: ''
+                on_press: root.show_members()
+                BoxLayout:
+                    orientation: 'vertical'
+                    spacing: '1dp'
+                    pos: self.parent.pos
+                    size: self.parent.size
+                    Label:
+                        text: root.chat_name
+                        font_size: '15sp'
+                        bold: True
+                        color: 0.08, 0.08, 0.12, 1
+                        halign: 'center'
+                        valign: 'middle'
+                        text_size: self.size
+                    Label:
+                        text: str(len(root.members)) + ' members'
+                        font_size: '12sp'
+                        color: 0.22, 0.44, 0.95, 1
+                        halign: 'center'
+                        valign: 'middle'
+                        text_size: self.size
 
             Widget:
                 size_hint: None, None
@@ -348,6 +430,11 @@
                 Rectangle:
                     pos: self.pos
                     size: self.size
+                Color:
+                    rgba: 0, 0, 0, 0.06
+                Rectangle:
+                    pos: self.x, self.top
+                    size: self.width, 1
 
             Button:
                 size_hint: None, None
@@ -355,13 +442,12 @@
                 pos_hint: {'center_y': 0.5}
                 background_color: 0, 0, 0, 0
                 background_normal: ''
-                Label:
-                    text: '📎'
-                    font_size: '20sp'
-                    pos: self.parent.pos
-                    size: self.parent.size
-                    halign: 'center'
-                    valign: 'middle'
+                on_press: root.attach_file()
+                AsyncImage:
+                    source: 'assets/icons/attach.png'
+                    pos: self.parent.x + dp(4), self.parent.y + dp(4)
+                    size: self.parent.width - dp(8), self.parent.height - dp(8)
+                    size_hint: None, None
 
             TextInput:
                 id: message_input
@@ -389,6 +475,6 @@
                 on_press: root.send_message()
                 AsyncImage:
                     source: root.send_icon
-                    pos: self.parent.x + dp(8), self.parent.y + dp(8)
-                    size: self.parent.width - dp(16), self.parent.height - dp(16)
+                    pos: self.parent.x + dp(4), self.parent.y + dp(4)
+                    size: self.parent.width - dp(8), self.parent.height - dp(8)
                     size_hint: None, None
