@@ -17,7 +17,6 @@ import logging
 import time
 from typing import List
 
-import hex_chat_db as db
 from hex_backend.constants import (
     EVENT_COMMON_MESSAGE,
     EVENT_INVITE,
@@ -41,7 +40,8 @@ def handle_events(backend: HexChatBackend) -> None:
     for ev, data in backend.poll_events():
         logger.info(ev)
         if ev == EVENT_MESSAGE:
-            print(f"\n  >>> СООБЩЕНИЕ УРРАРАРАРООАОА {data.get('peer_id', '')[:16]}... {data.get("content")} chat: {data.get("chat_id")} ")
+            backend.save_message(data)
+            # print(f"\n  >>> СООБЩЕНИЕ УРРАРАРАРООАОА {data.get('peer_id', '')[:16]}... {data.get("content")} chat: {data.get("chat_id")} ")
         if ev == EVENT_PEER_CONNECTED:
             print(f"\n  >>> Пир {data.get('peer_id', '')[:16]}... подключился")
         elif ev == EVENT_COMMON_MESSAGE:
@@ -61,6 +61,7 @@ def cli_loop(backend: HexChatBackend) -> None:
         print("1) Показать найденные устройства")
         print("2) Показать найденные чаты")
         print("3) Отправить в чат")
+        print("4) Получить сообщения")
         print("5) Отправить в общий канал (все в сети)")
         print("6) Выход")
 
@@ -85,13 +86,18 @@ def cli_loop(backend: HexChatBackend) -> None:
             else:
                 print("\nНайденные чаты:")
                 for idx, p in enumerate(peers, start=1):
-                    ts_str = time.strftime("%H:%M:%S", time.localtime(p["last_seen"]))
-                    print(f"{idx}) {p["chat_id"]}   {p['peer_id']} @ {p['addr_str']} (last_seen={ts_str})")
+                    
+                    print(f"{idx}) {p["chat_id"]}  {p["count"]}")
 
         elif choice == "3":
             chat_id = input("Chat_id: ").strip()
             text = input("Сообщение в общий канал: ").strip()
             backend.send_message(chat_id, text)
+        
+        elif choice == "4":
+            chat_id = input("Chat_id: ").strip()
+            msgs = backend.get_messages(chat_id)
+            logger.info(msgs)
             
         elif choice == "5":
             text = input("Сообщение в общий канал: ").strip()
@@ -103,6 +109,7 @@ def cli_loop(backend: HexChatBackend) -> None:
                     logger.error("Ошибка: %s", e)
 
         elif choice == "6":
+            backend.stop()
             print("Завершение работы...")
             return
         else:

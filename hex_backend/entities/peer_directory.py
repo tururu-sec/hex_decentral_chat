@@ -6,8 +6,6 @@ from typing import Dict, List
 
 from libp2p.abc import PeerInfo
 
-import hex_chat_db as db
-
 from ..constants import logger
 from ..models import DiscoveredPeer
 
@@ -28,4 +26,9 @@ class PeerDirectory:
     def list_peers(self) -> List[DiscoveredPeer]:
         with self._lock:
             return sorted(self._peers.values(), key=lambda x: x.last_seen, reverse=True)
+    
+    def delete(self, peer_id):
+        with self._lock:
+            print(self._peers)
+            del self._peers[peer_id]
 

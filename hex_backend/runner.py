@@ -4,19 +4,21 @@ import queue
 #import secrets
 import secrets
 import threading
+import time
 import uuid
 from typing import Optional
 
 import trio
 from hex_backend.entities.chat import ChatList
+from hex_backend.entities.user import User
 from libp2p import new_host
 from libp2p.abc import PeerInfo
 from libp2p.crypto.secp256k1 import create_new_key_pair
 from libp2p.custom_types import TProtocol
 from libp2p.peer.id import ID
 from libp2p.tools.async_service.trio_service import background_trio_service
+from hex_backend.entities.message import Message
 
-import hex_chat_db as db
 
 from .constants import (
     CHAT_PROTOCOL_ID,
@@ -77,8 +79,7 @@ def run_backend(
     register_mdns(peer_list, chat_list, host)
     invite_send_channel, invite_recv_channel = trio.open_memory_channel(32)
 
-    def put_event(ev: str, data: dict) -> None:
-        logger.info(ev)
+    def put_event(ev: str, data: Message) -> None:
         try:
             event_queue.put_nowait((ev, data))
         except queue.Full:
@@ -86,6 +87,8 @@ def run_backend(
 
     async def _run() -> None:
         local_peer_id = str(host.get_id())
+
+        user = User(username=username, peer_id=local_peer_id)
 
         async def stream_handler(stream) -> None:
             await handle_chat_stream(
@@ -181,17 +184,33 @@ def run_backend(
                             chat_id = args[0]
                             text = args[1]
                             peers = chat_list.get_peers(chat_id)
-
-                            for peer_id in peers:
-                                await send_chat_message(host, chat_id=chat_id, to_peer_id=peer_id, content=text)
+                            msg = Message("chat_message", sender_id=local_peer_id, content=text, chat_id=chat_id, ts=time.time())
+                            chat_list.save_message(msg.to_json())
+                            for peer in peers:
+                                logger.info(peer)
+                                await send_chat_message(host, chat_id=chat_id, to_peer_id=peer.peer_id, content=text)
                             result_q.put(None)
                         elif cmd == "list_chats":
                             logger.info(chat_list.chats)
                             result_q.put(chat_list.list_chats())
                         elif cmd == "list_peers":
                             result_q.put(peer_list.list_peers())
+                        elif cmd == "save_message":
+                            msg: Message = args[0]
+                            chat_list.save_message(msg=msg)
+                            result_q.put(None)
                         elif cmd == "get_peer_id":
                             result_q.put(local_peer_id)
+                        elif cmd == "get_messages":
+                            chat_id = args[0]
+                            msgs = chat_list.get_message(chat_id)
+                            result_q.put(msgs)
+                        elif cmd == "get_user":
+                            result_q.put(user)
+                        elif cmd == "stop":
+                            peer_list.delete(local_peer_id)
+                            chat_list.delete(local_peer_id)
+                            result_q.put(None)
                         elif cmd == "get_addrs":
                             result_q.put([str(a) for a in host.get_addrs()])
                         elif cmd == "publish_common":

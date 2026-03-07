@@ -3,12 +3,13 @@ from __future__ import annotations
 import queue
 import threading
 from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 import uuid
 
 from hex_backend.entities.chat import discovered_chat_to_dict
 from hex_backend.models import discovered_peer_to_dict
-
+from hex_backend.entities.message import Message
+from hex_backend.entities.chat import Chat
 
 from .runner import run_backend
 from .utils import row_to_dict
@@ -28,6 +29,7 @@ class HexChatBackend:
     _key_pair = None
 
     def start(self, port: int = 0, key_pair=None, password: str = '', username: str = '', no_use_db: bool = False) -> str:
+
         """Запуск хоста в фоновом потоке. Возвращает peer_id после старта."""
         if self._thread is not None and self._thread.is_alive():
             return self.get_peer_id()
@@ -43,11 +45,6 @@ class HexChatBackend:
         if not ready.wait(timeout=15.0):
             raise RuntimeError("Backend did not become ready in time")
         return self.get_peer_id()
-
-    def stop(self) -> None:
-        """Корректная остановка не реализована (trio.run блокирует)."""
-        self._thread = None
-
     def _call(self, cmd: str, args: tuple = (), kwargs: dict | None = None, timeout: float = 20.0):
         if kwargs is None:
             kwargs = {}
@@ -57,6 +54,11 @@ class HexChatBackend:
         if isinstance(out, Exception):
             raise out
         return out
+    
+    def stop(self) -> None:
+        self._call("stop")
+        """Корректная остановка не реализована (trio.run блокирует)."""
+        self._thread = None
 
     def get_peer_id(self) -> str:
         return self._call("get_peer_id")
@@ -65,8 +67,9 @@ class HexChatBackend:
         return self._call("get_addrs")
 
     def list_chats(self) -> List[dict]:
-        chats = self._call("list_chats")
-        return [discovered_chat_to_dict(p) for p in chats]
+        chats: Dict[str, Chat] = self._call("list_chats")
+        print(chats)
+        return [{"chat_id": p[0], "count": len(p[1].peers)} for p in chats.items()]
     
     def list_peers(self) -> List[dict]:
         chats = self._call("list_peers")
@@ -79,6 +82,12 @@ class HexChatBackend:
         peer_id = self._call("get_peer_id")
         self._call("send_message", (chat_id, text, peer_id))
     
+    def save_message(self, msg: Message):
+        self._call("save_message", (msg,))
+    
+    def get_messages(self, msg: Message):
+        return self._call("get_messages", (msg,))
+
     def poll_events(self):
         events = []
         while True:

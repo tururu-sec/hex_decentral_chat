@@ -2,10 +2,10 @@ import json
 
 
 class Message:
-    def __init__(self, type, sender_id, resevier_id, content, ts):
+    def __init__(self, type, chat_id, sender_id, content, ts):
         self.type = type
         self.sender_id = sender_id
-        self.resevier_id = resevier_id
+        self.chat_id = chat_id
         self.content = content
         self.ts = ts
 
