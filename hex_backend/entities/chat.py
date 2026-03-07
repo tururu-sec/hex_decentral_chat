@@ -67,8 +67,15 @@ class ChatList:
     
     def delete(self, peer_id):
         with self._lock:
+            print(self.chats["0"].peers)
             del self.chats[peer_id]
-            self.chats["0"].peers.remove(peer_id)
+            x = 0
+            for i in self.chats["0"].peers:
+                x += 1
+                if i.peer_id == peer_id:
+                    break
+            
+            self.chats["0"].peers.pop(x-1)
             
     
 
