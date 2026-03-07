@@ -21,7 +21,7 @@ class PeerDirectory:
         now = time.time()
         with self._lock:
             self._peers[pid] = DiscoveredPeer(peer_id=pid, addr_str=addr_str, last_seen=now)
-        logger.info("Найден пир через mDNS: %s %s", pid, addr_str)
+        # logger.info("Найден пир через mDNS: %s %s", pid, addr_str)
 
     def list_peers(self) -> List[DiscoveredPeer]:
         with self._lock:

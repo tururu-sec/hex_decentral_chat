@@ -21,6 +21,7 @@ EVENT_PEER_CONNECTED = "peer_connected"
 EVENT_PEER_LEFT = "peer_left"
 EVENT_INVITE = "invite"
 EVENT_MESSAGE = "message"
+EVENT_CREATE = "create"
 EVENT_COMMON_MESSAGE = "common_message"
 
 # Общий канал (один топик для всех в сети)

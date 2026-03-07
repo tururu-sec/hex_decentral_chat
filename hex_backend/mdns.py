@@ -21,7 +21,6 @@ def register_mdns(peer_dir: PeerDirectory, chat_list: ChatList, host=None) -> No
         try:
             peer_dir.update_from_mdns(peerinfo)
             chat_list.update_from_mdns(peerinfo)
-            logger.info(chat_list.chats)
             if host is not None and peerinfo.addrs:
                 try:
                     host.get_peerstore().add_addrs(peerinfo.peer_id, peerinfo.addrs, 600)

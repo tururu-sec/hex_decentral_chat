@@ -28,6 +28,7 @@ from .constants import (
     CHAT_PROTOCOL_ID,
     COMMON_TOPIC,
     EVENT_COMMON_MESSAGE,
+    EVENT_CREATE,
     EVENT_INVITE,
     EVENT_MESSAGE,
     EVENT_PEER_CONNECTED,
@@ -107,9 +108,14 @@ def run_backend(
         chat_list.delete(peer_id)
         peer_list.delete(peer_id)
 
-    def put_create(peer_id) -> None:
+    def put_create(ev, peer_id) -> None:
         peer = peer_list.get_peer(peer_id)
-        chat_list.create_chat(peer_id, peer.addr_str)
+        data = {"pid": peer_id, "add": peer.addr_str}
+        try:
+            event_queue.put_nowait((ev, data))
+        except queue.Full:
+            logger.warning("Event queue full, dropping event %s", ev)
+        
 
     async def _run() -> None:
         local_peer_id = str(host.get_id())
@@ -123,7 +129,7 @@ def run_backend(
                 invite_send_channel,
                 lambda m: put_event(EVENT_MESSAGE, m),
                 lambda d: put_del(d),
-                lambda c: put_create(c)
+                lambda c: put_create(EVENT_CREATE, c)
             )
 
         host.set_stream_handler(CHAT_PROTOCOL_ID, stream_handler)
@@ -215,11 +221,10 @@ def run_backend(
                             msg = Message("chat_message", sender_id=local_peer_id, content=text, chat_id=chat_id, ts=time.time())
                             chat_list.save_message(msg.to_json())
                             for peer in peers:
-                                logger.info(peer)
+            
                                 await send_chat_message(host, chat_id=chat_id, to_peer_id=peer.peer_id, content=text)
                             result_q.put(None)
                         elif cmd == "list_chats":
-                            logger.info(chat_list.chats)
                             result_q.put(chat_list.list_chats())
                         elif cmd == "list_peers":
                             result_q.put(peer_list.list_peers())
@@ -229,6 +234,12 @@ def run_backend(
                             result_q.put(None)
                         elif cmd == "get_peer_id":
                             result_q.put(local_peer_id)
+
+                        elif cmd == "create":
+                            pid = args[0]
+                            add = args[1]
+                            chat_list.create_chat(pid, add)
+                            result_q.put(None)
                         elif cmd =="create_chat":
                             pid = args[0]
                             peer = peer_list.get_peer(pid)
