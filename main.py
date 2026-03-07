@@ -39,6 +39,9 @@ logging.getLogger("libp2p.network.swarm").setLevel(logging.WARNING)
 def handle_events(backend: HexChatBackend) -> None:
     """Обработать накопившиеся события: приглашения (спросить пользователя) и сообщения (вывести)."""
     for ev, data in backend.poll_events():
+        logger.info(ev)
+        if ev == EVENT_MESSAGE:
+            print(f"\n  >>> СООБЩЕНИЕ УРРАРАРАРООАОА {data.get('peer_id', '')[:16]}... {data.get("content")} chat: {data.get("chat_id")} ")
         if ev == EVENT_PEER_CONNECTED:
             print(f"\n  >>> Пир {data.get('peer_id', '')[:16]}... подключился")
         elif ev == EVENT_COMMON_MESSAGE:
@@ -56,6 +59,8 @@ def cli_loop(backend: HexChatBackend) -> None:
         handle_events(backend)
         print("\n=== Hex.Team mDNS чат ===")
         print("1) Показать найденные устройства")
+        print("2) Показать найденные чаты")
+        print("3) Отправить в чат")
         print("5) Отправить в общий канал (все в сети)")
         print("6) Выход")
 
@@ -68,10 +73,26 @@ def cli_loop(backend: HexChatBackend) -> None:
             if not peers:
                 print("Пиры пока не найдены. Убедитесь, что скрипт запущен на других устройствах.")
             else:
-                print("\nНайденные устройства:")
+                print("\nНайденные чаты:")
                 for idx, p in enumerate(peers, start=1):
                     ts_str = time.strftime("%H:%M:%S", time.localtime(p["last_seen"]))
                     print(f"{idx}) {p['peer_id']} @ {p['addr_str']} (last_seen={ts_str})")
+        
+        elif choice == "2":
+            peers = backend.list_chats()
+            if not peers:
+                print("Пиры пока не найдены. Убедитесь, что скрипт запущен на других устройствах.")
+            else:
+                print("\nНайденные чаты:")
+                for idx, p in enumerate(peers, start=1):
+                    ts_str = time.strftime("%H:%M:%S", time.localtime(p["last_seen"]))
+                    print(f"{idx}) {p["chat_id"]}   {p['peer_id']} @ {p['addr_str']} (last_seen={ts_str})")
+
+        elif choice == "3":
+            chat_id = input("Chat_id: ").strip()
+            text = input("Сообщение в общий канал: ").strip()
+            backend.send_message(chat_id, text)
+            
         elif choice == "5":
             text = input("Сообщение в общий канал: ").strip()
             if text:

@@ -1,13 +1,15 @@
 from __future__ import annotations
 
+from hex_backend.entities.chat import ChatList
+from hex_chat import PeerDirectory
 from libp2p.abc import PeerInfo
 from libp2p.discovery.events.peerDiscovery import peerDiscovery
 
 from .constants import logger
-from .peer_directory import PeerDirectory
 
 
-def register_mdns(peer_dir: PeerDirectory, host=None) -> None:
+
+def register_mdns(peer_dir: PeerDirectory, chat_list: ChatList, host=None) -> None:
     """Регистрация обработчика mDNS.
 
     Если передан host — добавляем адреса в peerstore с TTL 600 с.
@@ -17,6 +19,7 @@ def register_mdns(peer_dir: PeerDirectory, host=None) -> None:
     def on_peer_discovery(peerinfo: PeerInfo) -> None:
         try:
             peer_dir.update_from_mdns(peerinfo)
+            chat_list.update_from_mdns(peerinfo)
             if host is not None and peerinfo.addrs:
                 try:
                     host.get_peerstore().add_addrs(peerinfo.peer_id, peerinfo.addrs, 600)

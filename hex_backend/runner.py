@@ -7,6 +7,7 @@ import uuid
 from typing import Optional
 
 import trio
+from hex_backend.entities.chat import ChatList
 from libp2p import new_host
 from libp2p.abc import PeerInfo
 from libp2p.crypto.secp256k1 import create_new_key_pair
@@ -26,8 +27,8 @@ from .constants import (
     logger,
 )
 from .mdns import register_mdns
-from .peer_directory import PeerDirectory
-from .protocol import handle_chat_stream
+from .entities.peer_directory import PeerDirectory
+from .protocol import handle_chat_stream, send_chat_message
 
 # GossipSub/Pubsub — опционально
 try:
@@ -50,20 +51,23 @@ def run_backend(
 ) -> None:
     from libp2p.utils.address_validation import find_free_port, get_available_interfaces
 
-    db.init_db()
     if port <= 0:
         port = find_free_port()
+
     if key_pair is None:
         secret = secrets.token_bytes(32)
         key_pair = create_new_key_pair(secret)
 
+    chat_list = ChatList()
+    peer_list = PeerDirectory()
+
     listen_addrs = get_available_interfaces(port)
-    peer_dir = PeerDirectory()
     host = new_host(key_pair=key_pair, enable_mDNS=True)
-    register_mdns(peer_dir, host)
+    register_mdns(peer_list, chat_list, host)
     invite_send_channel, invite_recv_channel = trio.open_memory_channel(32)
 
     def put_event(ev: str, data: dict) -> None:
+        logger.info(ev)
         try:
             event_queue.put_nowait((ev, data))
         except queue.Full:
@@ -87,7 +91,7 @@ def run_backend(
         async def connect_to_new_peers_loop() -> None:
             while True:
                 await trio.sleep(2)
-                for peer in peer_dir.list_peers():
+                for peer in peer_list.list_peers():
                     if peer.peer_id in connected_peers:
                         continue
                     try:
@@ -162,8 +166,18 @@ def run_backend(
                     except trio.Cancelled:
                         break
                     try:
-                        if cmd == "list_peers":
-                            result_q.put(peer_dir.list_peers())
+                        if cmd == "send_message":
+                            chat_id = args[0]
+                            text = args[1]
+                            peers = chat_list.get_peers(chat_id)
+
+                            for peer_id in peers:
+                                await send_chat_message(host, chat_id=chat_id, to_peer_id=peer_id, content=text)
+                            result_q.put(None)
+                        elif cmd == "list_chats":
+                            result_q.put(chat_list.list_chats())
+                        elif cmd == "list_peers":
+                            result_q.put(peer_list.list_peers())
                         elif cmd == "get_peer_id":
                             result_q.put(local_peer_id)
                         elif cmd == "get_addrs":

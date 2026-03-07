@@ -4,8 +4,12 @@ import queue
 import threading
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
+import uuid
 
-from .models import discovered_peer_to_dict
+from hex_backend.entities.chat import discovered_chat_to_dict
+from hex_backend.models import discovered_peer_to_dict
+
+
 from .runner import run_backend
 from .utils import row_to_dict
 
@@ -44,7 +48,7 @@ class HexChatBackend:
         """Корректная остановка не реализована (trio.run блокирует)."""
         self._thread = None
 
-    def _call(self, cmd: str, args: tuple = (), kwargs: dict | None = None, timeout: float = 10.0):
+    def _call(self, cmd: str, args: tuple = (), kwargs: dict | None = None, timeout: float = 20.0):
         if kwargs is None:
             kwargs = {}
         rq = queue.Queue()
@@ -60,13 +64,21 @@ class HexChatBackend:
     def get_addrs(self) -> List[str]:
         return self._call("get_addrs")
 
+    def list_chats(self) -> List[dict]:
+        chats = self._call("list_chats")
+        return [discovered_chat_to_dict(p) for p in chats]
+    
     def list_peers(self) -> List[dict]:
-        peers = self._call("list_peers")
-        return [discovered_peer_to_dict(p) for p in peers]
+        chats = self._call("list_peers")
+        return [discovered_peer_to_dict(p) for p in chats]
 
     def publish_common(self, text: str) -> None:
         self._call("publish_common", (text,))
 
+    def send_message(self, chat_id: uuid.UUID, text: str):
+        peer_id = self._call("get_peer_id")
+        self._call("send_message", (chat_id, text, peer_id))
+    
     def poll_events(self):
         events = []
         while True:

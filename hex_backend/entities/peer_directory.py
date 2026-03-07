@@ -8,8 +8,8 @@ from libp2p.abc import PeerInfo
 
 import hex_chat_db as db
 
-from .constants import logger
-from .models import DiscoveredPeer
+from ..constants import logger
+from ..models import DiscoveredPeer
 
 
 class PeerDirectory:
