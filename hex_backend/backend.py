@@ -64,27 +64,6 @@ class HexChatBackend:
         peers = self._call("list_peers")
         return [discovered_peer_to_dict(p) for p in peers]
 
-    def list_chats(self) -> List[dict]:
-        chats = self._call("list_chats")
-        return [row_to_dict(row) for row in chats]
-
-    def list_messages(self, chat_id: str, limit: int = 50) -> List[dict]:
-        out = self._call("list_messages", (chat_id,), {"limit": limit})
-        return [row_to_dict(row) for row in out]
-
-    def get_chat_members(self, chat_id: str) -> List[str]:
-        return self._call("get_chat_members", (chat_id,))
-
-    def create_chat(self, name: str, peer_ids: List[str]) -> Tuple[str, str]:
-        """Создать чат и отправить приглашения. Возвращает (chat_id, name)."""
-        return self._call("create_chat", (name, peer_ids), timeout=30.0)
-
-    def send_message(self, chat_id: str, text: str) -> None:
-        self._call("send_message", (chat_id, text), timeout=30.0)
-
-    def accept_invite(self, chat_id: str, from_peer: str, chat_name: str) -> None:
-        self._call("accept_invite", (chat_id, from_peer, chat_name), timeout=15.0)
-
     def publish_common(self, text: str) -> None:
         self._call("publish_common", (text,))
 

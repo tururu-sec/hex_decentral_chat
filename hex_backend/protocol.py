@@ -74,28 +74,6 @@ async def handle_chat_stream(
             pass
 
 
-async def send_invite(host, peer_id_str: str, chat_id: str, chat_name: str) -> None:
-    from libp2p.peer.id import ID
-
-    peer_id = ID.from_base58(peer_id_str)
-    stream = await host.new_stream(peer_id, [CHAT_PROTOCOL_ID])
-    msg = {"kind": "invite", "chat_id": chat_id, "chat_name": chat_name, "from_peer": str(host.get_id())}
-    await stream.write(json.dumps(msg).encode("utf8"))
-    await stream.close()
-    logger.info("Отправлено приглашение в чат %s пиру %s", chat_id, peer_id_str)
-
-
-async def send_invite_accept(host, peer_id_str: str, chat_id: str, chat_name: str) -> None:
-    from libp2p.peer.id import ID
-
-    peer_id = ID.from_base58(peer_id_str)
-    stream = await host.new_stream(peer_id, [CHAT_PROTOCOL_ID])
-    msg = {"kind": "invite_accept", "chat_id": chat_id, "chat_name": chat_name, "from_peer": str(host.get_id())}
-    await stream.write(json.dumps(msg).encode("utf8"))
-    await stream.close()
-    logger.info("Отправлено подтверждение приглашения в чат %s пиру %s", chat_id, peer_id_str)
-
-
 async def send_chat_message(host, chat_id: str, to_peer_id: str, content: str) -> None:
     from libp2p.peer.id import ID
 

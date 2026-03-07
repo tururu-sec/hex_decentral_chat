@@ -25,10 +25,9 @@ from .constants import (
     EVENT_PEER_CONNECTED,
     logger,
 )
-from .invites import process_incoming_invites
 from .mdns import register_mdns
 from .peer_directory import PeerDirectory
-from .protocol import handle_chat_stream, send_chat_message, send_invite, send_invite_accept
+from .protocol import handle_chat_stream
 
 # GossipSub/Pubsub — опционально
 try:
@@ -140,11 +139,6 @@ def run_backend(
 
         async with host.run(listen_addrs=listen_addrs), trio.open_nursery() as nursery:
             nursery.start_soon(host.get_peerstore().start_cleanup_task, 60)
-            nursery.start_soon(
-                process_incoming_invites,
-                invite_recv_channel,
-                lambda inv: put_event(EVENT_INVITE, inv),
-            )
             nursery.start_soon(connect_to_new_peers_loop)
 
             if pubsub_for_commands is not None and gossipsub is not None:
@@ -170,45 +164,6 @@ def run_backend(
                     try:
                         if cmd == "list_peers":
                             result_q.put(peer_dir.list_peers())
-                        elif cmd == "list_chats":
-                            result_q.put(db.list_chats())
-                        elif cmd == "list_messages":
-                            result_q.put(db.list_messages(*args, **kwargs))
-                        elif cmd == "get_chat_members":
-                            result_q.put(db.get_chat_members(*args, **kwargs))
-                        elif cmd == "create_chat":
-                            name, peer_ids = args[0], args[1]
-                            chat_id = str(uuid.uuid4())
-                            members = [local_peer_id] + list(peer_ids)
-                            db.create_chat(chat_id, name, members=members)
-
-                            async def send_all_invites() -> None:
-                                async with trio.open_nursery() as inv_nursery:
-                                    for pid in peer_ids:
-                                        inv_nursery.start_soon(send_invite, host, pid, chat_id, name)
-
-                            try:
-                                await send_all_invites()
-                            except Exception as e:  # noqa: BLE001
-                                logger.error("Ошибка при отправке приглашений: %s", e)
-                            result_q.put((chat_id, name))
-                        elif cmd == "send_message":
-                            chat_id, text = args[0], args[1]
-                            members = db.get_chat_members(chat_id)
-                            for peer_id in members:
-                                if peer_id == local_peer_id:
-                                    continue
-                                try:
-                                    await send_chat_message(host, chat_id, peer_id, text)
-                                except Exception as e:  # noqa: BLE001
-                                    logger.error("Не удалось отправить сообщение пиру %s: %s", peer_id, e)
-                            db.save_message(chat_id, local_peer_id, text)
-                            result_q.put(None)
-                        elif cmd == "accept_invite":
-                            chat_id, from_peer, chat_name = args[0], args[1], args[2]
-                            db.create_chat(chat_id, chat_name, members=[local_peer_id, from_peer])
-                            await send_invite_accept(host, from_peer, chat_id, chat_name)
-                            result_q.put(None)
                         elif cmd == "get_peer_id":
                             result_q.put(local_peer_id)
                         elif cmd == "get_addrs":
