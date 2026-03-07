@@ -1,9 +1,11 @@
-# kv/chat_list.kv
-
-<ChatItem>:
+<SystemMessage>:
     size_hint_y: None
-    height: '74dp'
-
+    height: '32dp'
+    font_size: '12sp'
+    color: 0.45, 0.45, 0.50, 1
+    halign: 'center'
+    valign: 'middle'
+    text_size: self.size
     canvas.before:
         Color:
             rgba: 0.07, 0.07, 0.09, 1
@@ -11,15 +13,31 @@
             pos: self.pos
             size: self.size
 
+
+<ChatItem>:
+    size_hint_y: None
+    height: '88dp' if self.subtitle else '72dp'
+    canvas.before:
+        Color:
+            rgba: 0.07, 0.07, 0.09, 1
+        Rectangle:
+            pos: self.pos
+            size: self.size
+    canvas.after:
+        Color:
+            rgba: 0.14, 0.14, 0.17, 1
+        Rectangle:
+            pos: self.x + 80, self.y
+            size: self.width - 80, 1
+
     BoxLayout:
         orientation: 'horizontal'
-        padding: '16dp', '10dp', '16dp', '10dp'
+        padding: '16dp', '12dp', '16dp', '12dp'
         spacing: '14dp'
 
-        # Аватар круглый
         Widget:
             size_hint: None, None
-            size: '52dp', '52dp'
+            size: '50dp', '50dp'
             pos_hint: {'center_y': 0.5}
             canvas:
                 Color:
@@ -29,7 +47,7 @@
                     size: self.size
             Label:
                 text: root.initials
-                font_size: '18sp'
+                font_size: '17sp'
                 bold: True
                 color: 1, 1, 1, 1
                 pos: self.parent.pos
@@ -38,16 +56,13 @@
                 valign: 'middle'
                 text_size: self.parent.size
 
-        # Текст
         BoxLayout:
             orientation: 'vertical'
-            spacing: '2dp'
-            pos_hint: {'center_y': 0.5}
+            spacing: '0dp'
 
             BoxLayout:
                 size_hint_y: None
-                height: '22dp'
-
+                height: '24dp'
                 Label:
                     text: root.username
                     font_size: '15sp'
@@ -56,7 +71,6 @@
                     halign: 'left'
                     valign: 'middle'
                     text_size: self.size
-
                 Label:
                     text: root.last_time
                     font_size: '12sp'
@@ -72,12 +86,12 @@
                 font_size: '13sp'
                 color: 0.50, 0.50, 0.55, 1
                 halign: 'left'
-                valign: 'top'
+                valign: 'middle'
                 text_size: self.size
                 shorten: True
                 shorten_from: 'right'
                 size_hint_y: None
-                height: '18dp'
+                height: '20dp' if root.subtitle else '0dp'
                 opacity: 1 if root.subtitle else 0
 
             Label:
@@ -85,22 +99,71 @@
                 font_size: '13sp'
                 color: 0.50, 0.50, 0.55, 1
                 halign: 'left'
-                valign: 'top'
+                valign: 'middle'
                 text_size: self.size
                 shorten: True
                 shorten_from: 'right'
+                size_hint_y: None
+                height: '20dp'
 
-    # Разделитель от аватара
-    Widget:
-        size_hint_y: None
-        height: '1dp'
-        pos: root.x + 82, root.y
-        canvas:
-            Color:
-                rgba: 0.14, 0.14, 0.17, 1
-            Rectangle:
-                pos: self.pos
-                size: root.width - 82, 1
+            Widget:
+
+
+<NewGroupButton>:
+    size_hint_y: None
+    height: '60dp'
+    canvas.before:
+        Color:
+            rgba: 0.07, 0.07, 0.09, 1
+        Rectangle:
+            pos: self.pos
+            size: self.size
+        Color:
+            rgba: 0.14, 0.14, 0.17, 1
+        Rectangle:
+            pos: self.x + 16, self.y
+            size: self.width - 32, 1
+
+    BoxLayout:
+        orientation: 'horizontal'
+        padding: '16dp', '10dp'
+        spacing: '14dp'
+        pos: self.parent.pos
+        size: self.parent.size
+
+        Widget:
+            size_hint: None, None
+            size: '50dp', '50dp'
+            pos_hint: {'center_y': 0.5}
+            canvas:
+                Color:
+                    rgba: 0.22, 0.44, 0.95, 0.15
+                Ellipse:
+                    pos: self.pos
+                    size: self.size
+                Color:
+                    rgba: 0.22, 0.44, 0.95, 1
+                Line:
+                    circle: self.center_x, self.center_y, 22
+                    width: 1.2
+            Label:
+                text: '+'
+                font_size: '26sp'
+                bold: True
+                color: 0.22, 0.44, 0.95, 1
+                pos: self.parent.pos
+                size: self.parent.size
+                halign: 'center'
+                valign: 'middle'
+                text_size: self.parent.size
+
+        Label:
+            text: 'New Group'
+            font_size: '15sp'
+            color: 0.22, 0.44, 0.95, 1
+            halign: 'left'
+            valign: 'middle'
+            text_size: self.size
 
 
 <ChatListScreen>:
@@ -114,12 +177,10 @@
     BoxLayout:
         orientation: 'vertical'
 
-        # Статус-бар
         BoxLayout:
             size_hint_y: None
             height: '44dp'
             padding: '20dp', '10dp'
-
             Label:
                 text: '9:41'
                 font_size: '15sp'
@@ -128,7 +189,6 @@
                 halign: 'left'
                 valign: 'middle'
                 text_size: self.size
-
             Label:
                 text: '▲ ◉ ▮▮▮'
                 font_size: '11sp'
@@ -137,7 +197,6 @@
                 valign: 'middle'
                 text_size: self.size
 
-        # Список чатов
         ScrollView:
             do_scroll_x: False
             BoxLayout:
@@ -146,10 +205,9 @@
                 size_hint_y: None
                 height: self.minimum_height
 
-        # Нижняя навигация
         BoxLayout:
             size_hint_y: None
-            height: '64dp'
+            height: '60dp'
             padding: '0dp', '4dp', '0dp', '8dp'
             canvas.before:
                 Color:
@@ -163,7 +221,6 @@
                     pos: self.x, self.top - 1
                     size: self.width, 1
 
-            # Contacts
             Button:
                 text: 'Contacts'
                 font_size: '11sp'
@@ -172,12 +229,10 @@
                 background_normal: ''
                 on_press: root.go_contacts()
 
-            # Chat — активный с точкой
             BoxLayout:
                 orientation: 'vertical'
                 spacing: '3dp'
                 padding: '0dp', '6dp'
-
                 Widget:
                     size_hint: None, None
                     size: '26dp', '22dp'
@@ -192,7 +247,6 @@
                             rgba: 0.95, 0.95, 0.97, 1
                         Triangle:
                             points: [self.x+6, self.y+4, self.x+14, self.y+4, self.x+8, self.y-1]
-
                 Widget:
                     size_hint: None, None
                     size: '5dp', '5dp'
@@ -204,10 +258,9 @@
                             pos: self.pos
                             size: self.size
 
-            # More
             Button:
-                text: '···'
-                font_size: '20sp'
+                text: '...'
+                font_size: '18sp'
                 bold: True
                 color: 0.55, 0.55, 0.60, 1
                 background_color: 0, 0, 0, 0

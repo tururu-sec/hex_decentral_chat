@@ -1,0 +1,394 @@
+#:import dp kivy.metrics.dp
+#:import min builtins.min
+
+
+<MessageBubble>:
+    size_hint_y: None
+    height: self.minimum_height
+    orientation: 'horizontal'
+    padding: '8dp', '3dp'
+
+    # Распорка слева — толкает вправо если моё
+    Widget:
+        size_hint_x: 0.2 if root.is_mine else None
+        width: 0
+
+    # Пузырь — ограничен по ширине
+    BoxLayout:
+        orientation: 'vertical'
+        size_hint_x: None
+        width: min(root.parent.width * 0.72, dp(280)) if root.parent else dp(240)
+        size_hint_y: None
+        height: self.minimum_height
+
+        canvas.before:
+            Color:
+                rgba: (0.33,0.55,0.95,1) if root.is_mine else (1,1,1,1)
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [4,16,16,16] if not root.is_mine else [16,4,16,16]
+
+        # Имя отправителя — только для чужих
+        Label:
+            text: root.sender_name
+            font_size: '12sp'
+            bold: True
+            color: 0.22, 0.44, 0.95, 1
+            halign: 'left'
+            text_size: self.width, None
+            size_hint_y: None
+            height: '18dp' if root.sender_name and not root.is_mine else '0dp'
+            opacity: 1 if root.sender_name and not root.is_mine else 0
+            padding: '12dp', '8dp', '12dp', '0dp'
+
+        # Картинка — без padding, во всю ширину пузыря
+        AsyncImage:
+            source: root.image_path if root.image_path else ''
+            size_hint_y: None
+            height: dp(200) if root.image_path else 0
+            opacity: 1 if root.image_path else 0
+            fit_mode: 'cover'
+            allow_stretch: True
+            canvas.before:
+                Color:
+                    rgba: (0.33,0.55,0.95,1) if root.is_mine else (1,1,1,1)
+                RoundedRectangle:
+                    pos: self.pos
+                    size: self.size
+                    radius: [16,16,4,4] if not root.message_text else [4,4,4,4]
+
+        # Текст
+        Label:
+            text: root.message_text
+            font_size: '14sp'
+            color: (1,1,1,1) if root.is_mine else (0.08,0.08,0.12,1)
+            halign: 'left'
+            valign: 'top'
+            text_size: self.width - dp(24), None
+            size_hint_y: None
+            height: self.texture_size[1] + dp(8) if root.message_text else 0
+            padding: '12dp', '4dp', '12dp', '0dp'
+
+        # Время + статус
+        BoxLayout:
+            size_hint_y: None
+            height: '20dp'
+            padding: '8dp', '0dp', '8dp', '4dp'
+            Widget:
+            Label:
+                text: root.time_str + ('  ' + root.status_icon if root.is_mine else '')
+                font_size: '11sp'
+                color: (1,1,1,0.65) if root.is_mine else (0.55,0.55,0.60,1)
+                size_hint_x: None
+                width: '70dp'
+                halign: 'right'
+                valign: 'middle'
+                text_size: self.size
+
+    # Распорка справа — для чужих
+    Widget:
+        size_hint_x: 0.2 if not root.is_mine else None
+        width: 0
+
+
+<ChatScreen>:
+    canvas.before:
+        Color:
+            rgba: 0.90, 0.93, 0.99, 1
+        Rectangle:
+            pos: self.pos
+            size: self.size
+
+    BoxLayout:
+        orientation: 'vertical'
+
+        # Топбар
+        BoxLayout:
+            size_hint_y: None
+            height: '60dp'
+            padding: '8dp', '8dp'
+            spacing: '4dp'
+            canvas.before:
+                Color:
+                    rgba: 1, 1, 1, 1
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
+
+            Button:
+                size_hint_x: None
+                width: '70dp'
+                background_color: 0, 0, 0, 0
+                background_normal: ''
+                on_press: root.go_back()
+                Label:
+                    text: '< Chats'
+                    font_size: '14sp'
+                    color: 0.22, 0.44, 0.95, 1
+                    pos: self.parent.pos
+                    size: self.parent.size
+                    halign: 'left'
+                    valign: 'middle'
+                    text_size: self.size
+
+            BoxLayout:
+                orientation: 'vertical'
+                spacing: '1dp'
+                Label:
+                    text: root.chat_name
+                    font_size: '15sp'
+                    bold: True
+                    color: 0.08, 0.08, 0.12, 1
+                    halign: 'center'
+                    valign: 'middle'
+                    text_size: self.size
+                Label:
+                    text: 'online' if root.is_peer_online else 'offline'
+                    font_size: '12sp'
+                    color: (0.18,0.80,0.44,1) if root.is_peer_online else (0.55,0.55,0.60,1)
+                    halign: 'center'
+                    valign: 'middle'
+                    text_size: self.size
+
+            Widget:
+                size_hint: None, None
+                size: '40dp', '40dp'
+                pos_hint: {'center_y': 0.5}
+                canvas:
+                    Color:
+                        rgba: [(.22,.44,.95,1),(.55,.23,.73,1),(.18,.73,.54,1),(.82,.30,.24,1),(.55,.40,.10,1)][root.chat_color_idx % 5]
+                    Ellipse:
+                        pos: self.pos
+                        size: self.size
+                Label:
+                    text: root.chat_initials
+                    font_size: '14sp'
+                    bold: True
+                    color: 1, 1, 1, 1
+                    pos: self.parent.pos
+                    size: self.parent.size
+                    halign: 'center'
+                    valign: 'middle'
+                    text_size: self.parent.size
+
+        # Сообщения
+        ScrollView:
+            id: messages_scroll
+            do_scroll_x: False
+            BoxLayout:
+                id: messages_layout
+                orientation: 'vertical'
+                size_hint_y: None
+                height: self.minimum_height
+                padding: '0dp', '12dp'
+                spacing: '6dp'
+
+        # Поле ввода
+        BoxLayout:
+            size_hint_y: None
+            height: '60dp'
+            padding: '10dp', '8dp'
+            spacing: '8dp'
+            canvas.before:
+                Color:
+                    rgba: 1, 1, 1, 1
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
+                Color:
+                    rgba: 0, 0, 0, 0.06
+                Rectangle:
+                    pos: self.x, self.top
+                    size: self.width, 1
+
+            # Скрепка — теперь работает
+            Button:
+                size_hint: None, None
+                size: '36dp', '36dp'
+                pos_hint: {'center_y': 0.5}
+                background_color: 0, 0, 0, 0
+                background_normal: ''
+                on_press: root.attach_file()
+                AsyncImage:
+                    source: 'assets/icons/attach.png'
+                    pos: self.parent.x + dp(4), self.parent.y + dp(4)
+                    size: self.parent.width - dp(8), self.parent.height - dp(8)
+                    size_hint: None, None
+
+            TextInput:
+                id: message_input
+                hint_text: 'Message'
+                hint_text_color: 0.65, 0.65, 0.70, 1
+                foreground_color: 0.08, 0.08, 0.12, 1
+                background_color: 0.94, 0.94, 0.97, 1
+                background_normal: ''
+                background_active: ''
+                cursor_color: 0.22, 0.44, 0.95, 1
+                font_size: '15sp'
+                padding: '14dp', '10dp'
+                multiline: False
+                size_hint_y: None
+                height: '44dp'
+                pos_hint: {'center_y': 0.5}
+                on_text_validate: root.send_message()
+
+            # Кнопка отправить / микрофон
+            Button:
+                size_hint: None, None
+                size: '36dp', '36dp'
+                pos_hint: {'center_y': 0.5}
+                background_color: 0, 0, 0, 0
+                background_normal: ''
+                on_press: root.send_message()
+                AsyncImage:
+                    source: root.send_icon
+                    pos: self.parent.x + dp(4), self.parent.y + dp(4)
+                    size: self.parent.width - dp(8), self.parent.height - dp(8)
+                    size_hint: None, None
+
+<GroupChatScreen>:
+    canvas.before:
+        Color:
+            rgba: 0.90, 0.93, 0.99, 1
+        Rectangle:
+            pos: self.pos
+            size: self.size
+
+    BoxLayout:
+        orientation: 'vertical'
+
+        BoxLayout:
+            size_hint_y: None
+            height: '60dp'
+            padding: '8dp', '8dp'
+            spacing: '4dp'
+            canvas.before:
+                Color:
+                    rgba: 1, 1, 1, 1
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
+
+            Button:
+                size_hint_x: None
+                width: '70dp'
+                background_color: 0, 0, 0, 0
+                background_normal: ''
+                on_press: root.go_back()
+                Label:
+                    text: '< Back'
+                    font_size: '14sp'
+                    color: 0.22, 0.44, 0.95, 1
+                    pos: self.parent.pos
+                    size: self.parent.size
+                    halign: 'left'
+                    valign: 'middle'
+                    text_size: self.size
+
+            BoxLayout:
+                orientation: 'vertical'
+                spacing: '1dp'
+                Label:
+                    text: root.chat_name
+                    font_size: '15sp'
+                    bold: True
+                    color: 0.08, 0.08, 0.12, 1
+                    halign: 'center'
+                    valign: 'middle'
+                    text_size: self.size
+                Label:
+                    text: str(len(root.members)) + ' members'
+                    font_size: '12sp'
+                    color: 0.55, 0.55, 0.60, 1
+                    halign: 'center'
+                    valign: 'middle'
+                    text_size: self.size
+
+            Widget:
+                size_hint: None, None
+                size: '40dp', '40dp'
+                pos_hint: {'center_y': 0.5}
+                canvas:
+                    Color:
+                        rgba: [(.22,.44,.95,1),(.55,.23,.73,1),(.18,.73,.54,1),(.82,.30,.24,1),(.55,.40,.10,1)][root.chat_color_idx % 5]
+                    Ellipse:
+                        pos: self.pos
+                        size: self.size
+                Label:
+                    text: root.chat_initials
+                    font_size: '14sp'
+                    bold: True
+                    color: 1, 1, 1, 1
+                    pos: self.parent.pos
+                    size: self.parent.size
+                    halign: 'center'
+                    valign: 'middle'
+                    text_size: self.parent.size
+
+        ScrollView:
+            id: messages_scroll
+            do_scroll_x: False
+            BoxLayout:
+                id: messages_layout
+                orientation: 'vertical'
+                size_hint_y: None
+                height: self.minimum_height
+                padding: '0dp', '12dp'
+                spacing: '6dp'
+
+        BoxLayout:
+            size_hint_y: None
+            height: '60dp'
+            padding: '10dp', '8dp'
+            spacing: '8dp'
+            canvas.before:
+                Color:
+                    rgba: 1, 1, 1, 1
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
+
+            Button:
+                size_hint: None, None
+                size: '36dp', '36dp'
+                pos_hint: {'center_y': 0.5}
+                background_color: 0, 0, 0, 0
+                background_normal: ''
+                Label:
+                    text: '📎'
+                    font_size: '20sp'
+                    pos: self.parent.pos
+                    size: self.parent.size
+                    halign: 'center'
+                    valign: 'middle'
+
+            TextInput:
+                id: message_input
+                hint_text: 'Message'
+                hint_text_color: 0.65, 0.65, 0.70, 1
+                foreground_color: 0.08, 0.08, 0.12, 1
+                background_color: 0.94, 0.94, 0.97, 1
+                background_normal: ''
+                background_active: ''
+                cursor_color: 0.22, 0.44, 0.95, 1
+                font_size: '15sp'
+                padding: '14dp', '10dp'
+                multiline: False
+                size_hint_y: None
+                height: '44dp'
+                pos_hint: {'center_y': 0.5}
+                on_text_validate: root.send_message()
+
+            Button:
+                size_hint: None, None
+                size: '36dp', '36dp'
+                pos_hint: {'center_y': 0.5}
+                background_color: 0, 0, 0, 0
+                background_normal: ''
+                on_press: root.send_message()
+                AsyncImage:
+                    source: root.send_icon
+                    pos: self.parent.x + dp(8), self.parent.y + dp(8)
+                    size: self.parent.width - dp(16), self.parent.height - dp(16)
+                    size_hint: None, None
